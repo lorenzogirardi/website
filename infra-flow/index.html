@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content="noodp"><title>Infrastructure Logical Flow - Lorenzo's Blog</title><meta name=Description content="Personal blog"><meta property="og:url" content="https://www.k8s.it/infra-flow/"><meta property="og:site_name" content="Lorenzo's Blog"><meta property="og:title" content="Infrastructure Logical Flow"><meta property="og:description" content="SRE + architect view of a multi-site homelab: hub-spoke VPN, Kubernetes, monitoring and backup flows."><meta property="og:locale" content="en"><meta property="og:type" content="article"><meta property="article:published_time" content="2026-08-11T00:00:00+00:00"><meta property="article:modified_time" content="2026-08-11T00:00:00+00:00"><meta property="og:image" content="https://www.k8s.it/images/og-default.jpg"><meta name=twitter:card content="summary_large_image"><meta name=twitter:image content="https://www.k8s.it/images/og-default.jpg"><meta name=twitter:title content="Infrastructure Logical Flow"><meta name=twitter:description content="SRE + architect view of a multi-site homelab: hub-spoke VPN, Kubernetes, monitoring and backup flows."><meta name=application-name content="My cool site"><meta name=apple-mobile-web-app-title content="My cool site"><meta name=referrer content="no-referrer"><meta name=theme-color content="#ffffff"><meta name=msapplication-TileColor content="#da532c"><link rel="shortcut icon" type=image/x-icon href=/favicon.ico><link rel=icon type=image/png sizes=32x32 href=/favicon-32x32.png><link rel=icon type=image/png sizes=16x16 href=/favicon-16x16.png><link rel=apple-touch-icon sizes=180x180 href=/apple-touch-icon.png><link rel=mask-icon href=/safari-pinned-tab.svg color=#5bbad5><link rel=manifest href=/site.webmanifest><link rel=canonical href=https://www.k8s.it/infra-flow/><link rel=prev href=https://www.k8s.it/whoami/><link rel=stylesheet href=/css/style.min.css><link rel=preload href=https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css as=style onload='this.onload=null,this.rel="stylesheet"'><noscript><link rel=stylesheet href=https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css></noscript><link rel=preload href=https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css as=style onload='this.onload=null,this.rel="stylesheet"'><noscript><link rel=stylesheet href=https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css></noscript><script type=application/ld+json>{"@context":"http://schema.org","@type":"BlogPosting","headline":"Infrastructure Logical Flow","inLanguage":"en","mainEntityOfPage":{"@type":"WebPage","@id":"https:\/\/www.k8s.it\/infra-flow\/"},"image":["https:\/\/www.k8s.it\/images\/og-default.jpg"],"genre":"page","wordcount":2173,"url":"https:\/\/www.k8s.it\/infra-flow\/","datePublished":"2026-08-11T00:00:00+00:00","dateModified":"2026-08-11T00:00:00+00:00","publisher":{"@type":"Organization","name":"Lorenzo's Blog","logo":"https:\/\/www.k8s.it\/images\/og-default.jpg"},"author":{"@type":"Person","name":"Lorenzo Girardi","url":"https:\/\/github.com\/lorenzogirardi"},"description":""}</script></head><body data-header-desktop=fixed data-header-mobile=auto><script>const query=window.matchMedia("(prefers-color-scheme: dark)");function applyTheme(){let e=window.localStorage?.getItem("theme")||"auto",t=e==="dark"||e==="auto"&&query.matches;document.body.setAttribute("theme",t?"dark":"light"),document.body.setAttribute("cfg-theme",e)}applyTheme(),query.addEventListener("change",applyTheme)</script><div id=mask></div><div class=wrapper><header class=desktop id=header-desktop><div class=header-wrapper><div class=header-title><a href=/ title="Lorenzo's Blog">Lorenzo's Blog</a></div><div class=menu><div class=menu-inner><a class=menu-item href=/posts/>Posts </a><a class=menu-item href=/tags/>Tags </a><a class=menu-item href=/whoami/>Whoami </a><a class="menu-item active" href=/infra-flow/>Infra Flow </a><span class="menu-item delimiter"></span><span class="menu-item search" id=search-desktop>
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content="noodp"><title>Infrastructure Logical Flow - Lorenzo's Blog</title><meta name=Description content="Personal blog"><meta property="og:url" content="https://www.k8s.it/infra-flow/"><meta property="og:site_name" content="Lorenzo's Blog"><meta property="og:title" content="Infrastructure Logical Flow"><meta property="og:description" content="SRE + architect view of a multi-site homelab: hub-spoke VPN, Kubernetes, monitoring and backup flows."><meta property="og:locale" content="en"><meta property="og:type" content="article"><meta property="article:published_time" content="2026-08-11T00:00:00+00:00"><meta property="article:modified_time" content="2026-08-11T00:00:00+00:00"><meta property="og:image" content="https://www.k8s.it/images/og-default.jpg"><meta name=twitter:card content="summary_large_image"><meta name=twitter:image content="https://www.k8s.it/images/og-default.jpg"><meta name=twitter:title content="Infrastructure Logical Flow"><meta name=twitter:description content="SRE + architect view of a multi-site homelab: hub-spoke VPN, Kubernetes, monitoring and backup flows."><meta name=application-name content="My cool site"><meta name=apple-mobile-web-app-title content="My cool site"><meta name=referrer content="no-referrer"><meta name=theme-color content="#ffffff"><meta name=msapplication-TileColor content="#da532c"><link rel="shortcut icon" type=image/x-icon href=/favicon.ico><link rel=icon type=image/png sizes=32x32 href=/favicon-32x32.png><link rel=icon type=image/png sizes=16x16 href=/favicon-16x16.png><link rel=apple-touch-icon sizes=180x180 href=/apple-touch-icon.png><link rel=mask-icon href=/safari-pinned-tab.svg color=#5bbad5><link rel=manifest href=/site.webmanifest><link rel=canonical href=https://www.k8s.it/infra-flow/><link rel=prev href=https://www.k8s.it/whoami/><link rel=stylesheet href=/css/style.min.css><link rel=preload href=https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css as=style onload='this.onload=null,this.rel="stylesheet"'><noscript><link rel=stylesheet href=https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css></noscript><link rel=preload href=https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css as=style onload='this.onload=null,this.rel="stylesheet"'><noscript><link rel=stylesheet href=https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css></noscript><script type=application/ld+json>{"@context":"http://schema.org","@type":"BlogPosting","headline":"Infrastructure Logical Flow","inLanguage":"en","mainEntityOfPage":{"@type":"WebPage","@id":"https:\/\/www.k8s.it\/infra-flow\/"},"image":["https:\/\/www.k8s.it\/images\/og-default.jpg"],"genre":"page","wordcount":2154,"url":"https:\/\/www.k8s.it\/infra-flow\/","datePublished":"2026-08-11T00:00:00+00:00","dateModified":"2026-08-11T00:00:00+00:00","publisher":{"@type":"Organization","name":"Lorenzo's Blog","logo":"https:\/\/www.k8s.it\/images\/og-default.jpg"},"author":{"@type":"Person","name":"Lorenzo Girardi","url":"https:\/\/github.com\/lorenzogirardi"},"description":""}</script></head><body data-header-desktop=fixed data-header-mobile=auto><script>const query=window.matchMedia("(prefers-color-scheme: dark)");function applyTheme(){let e=window.localStorage?.getItem("theme")||"auto",t=e==="dark"||e==="auto"&&query.matches;document.body.setAttribute("theme",t?"dark":"light"),document.body.setAttribute("cfg-theme",e)}applyTheme(),query.addEventListener("change",applyTheme)</script><div id=mask></div><div class=wrapper><header class=desktop id=header-desktop><div class=header-wrapper><div class=header-title><a href=/ title="Lorenzo's Blog">Lorenzo's Blog</a></div><div class=menu><div class=menu-inner><a class=menu-item href=/posts/>Posts </a><a class=menu-item href=/tags/>Tags </a><a class=menu-item href=/whoami/>Whoami </a><a class="menu-item active" href=/infra-flow/>Infra Flow </a><span class="menu-item delimiter"></span><span class="menu-item search" id=search-desktop>
 <input type=text placeholder="Search titles or contents..." id=search-input-desktop>
 <a href=javascript:void(0); class="search-button search-toggle" id=search-toggle-desktop title=Search><i class="fas fa-search" aria-hidden=true></i>
 </a><a href=javascript:void(0); class="search-button search-clear" id=search-clear-desktop title=Clear><i class="fas fa-times-circle" aria-hidden=true></i>
@@ -263,30 +263,25 @@ TH[tunnel home]:::ok
 TI[legacy tunnel, down]:::bad
 end
 ZA -->|published apps| TH
-ZA -->|one hostname, HTTP 530| TI
 subgraph IZ[izanagi k3s, ns cloudflared, 2 pods]
 CFD[cloudflared]:::k8s
 KC[Keycloak SSO]:::k8s
 APR[web services]:::k8s
 BW[password manager]:::k8s
-ECHO[echo test service]:::k8s
 end
 TH --> CFD
 CFD --> KC
 CFD --> APR
 CFD --> BW
-CFD -.-> ECHO
 subgraph ORG[Public origins, proxied]
 GHP[GitHub Pages]:::ext
 DUCK[DDNS origins]:::ext
-OKE[cloud origin, not answering]:::bad
 end
 ZA --> GHP
 ZB --> GHP
 ZC --> GHP
 ZB --> DUCK
 ZA --> DUCK
-ZA --> OKE
 subgraph DNSONLY[DNS only, grey cloud]
 DYN[delegated subzone, NS to CoreDNS]:::ext
 MISC[other records]:::ext
@@ -333,7 +328,7 @@ R2->>NET: NAT
 NET->>R1: UDP :4500
 R1->>O: forward
 Note over O: SNAT reverse, dst .60.102
-O->>C: src .50.x dst .60.102</div></div></div></div></main><footer class=footer><div class=footer-container><div class=footer-line>Powered by <a href=https://gohugo.io/ target=_blank rel="noopener noreffer" title="Hugo 0.171.2">Hugo</a> | Theme - <a href=https://github.com/dillonzq/LoveIt target=_blank rel="noopener noreffer" title="LoveIt 1.0.0"><i class="far fa-kiss-wink-heart" aria-hidden=true></i> LoveIt</a></div><div class=footer-line itemscope itemtype=http://schema.org/CreativeWork><i class="far fa-copyright" aria-hidden=true></i><span itemprop=copyrightYear>2026</span><span class=author itemprop=copyrightHolder>&nbsp;<a href=https://github.com/lorenzogirardi target=_blank>Lorenzo Girardi</a></span></div></div></footer></div><div id=fixed-buttons><a href=# id=back-to-top class=fixed-button title="Back to Top"><i class="fas fa-arrow-up" aria-hidden=true></i></a></div><div id=fixed-buttons-hidden><a href=# id=view-comments class=fixed-button title="View Comments"><i class="fas fa-comment" aria-hidden=true></i></a></div><link rel=stylesheet href=https://cdn.jsdelivr.net/npm/cookieconsent@3.1.1/build/cookieconsent.min.css><script src=https://cdn.jsdelivr.net/npm/autocomplete.js@0.38.1/dist/autocomplete.min.js></script><script src=https://cdn.jsdelivr.net/npm/lunr@2.3.9/lunr.min.js></script><script src=https://cdn.jsdelivr.net/npm/lazysizes@5.3.2/lazysizes.min.js></script><script src=https://cdn.jsdelivr.net/npm/clipboard@2.0.11/dist/clipboard.min.js></script><script src=https://cdn.jsdelivr.net/npm/sharer.js@0.5.2/sharer.min.js></script><script src=https://cdn.jsdelivr.net/npm/mermaid@11.5.0/dist/mermaid.min.js></script><script src=https://cdn.jsdelivr.net/npm/cookieconsent@3.1.1/build/cookieconsent.min.js></script><script>window.config={comment:{},cookieconsent:{content:{dismiss:"Got it!",link:"Learn more",message:"This site uses cookies (Google Analytics) to understand traffic."},enable:!0,palette:{button:{background:"#f0f0f0"},popup:{background:"#1aa3ff"}},theme:"edgeless"},data:{"id-1":`flowchart TB
+O->>C: src .50.x dst .60.102</div></div></div></div></main><footer class=footer><div class=footer-container><div class=footer-line>Powered by <a href=https://gohugo.io/ target=_blank rel="noopener noreffer" title="Hugo 0.172.0">Hugo</a> | Theme - <a href=https://github.com/dillonzq/LoveIt target=_blank rel="noopener noreffer" title="LoveIt 1.0.0"><i class="far fa-kiss-wink-heart" aria-hidden=true></i> LoveIt</a></div><div class=footer-line itemscope itemtype=http://schema.org/CreativeWork><i class="far fa-copyright" aria-hidden=true></i><span itemprop=copyrightYear>2026</span><span class=author itemprop=copyrightHolder>&nbsp;<a href=https://github.com/lorenzogirardi target=_blank>Lorenzo Girardi</a></span></div></div></footer></div><div id=fixed-buttons><a href=# id=back-to-top class=fixed-button title="Back to Top"><i class="fas fa-arrow-up" aria-hidden=true></i></a></div><div id=fixed-buttons-hidden><a href=# id=view-comments class=fixed-button title="View Comments"><i class="fas fa-comment" aria-hidden=true></i></a></div><link rel=stylesheet href=https://cdn.jsdelivr.net/npm/cookieconsent@3.1.1/build/cookieconsent.min.css><script src=https://cdn.jsdelivr.net/npm/autocomplete.js@0.38.1/dist/autocomplete.min.js></script><script src=https://cdn.jsdelivr.net/npm/lunr@2.3.9/lunr.min.js></script><script src=https://cdn.jsdelivr.net/npm/lazysizes@5.3.2/lazysizes.min.js></script><script src=https://cdn.jsdelivr.net/npm/clipboard@2.0.11/dist/clipboard.min.js></script><script src=https://cdn.jsdelivr.net/npm/sharer.js@0.5.2/sharer.min.js></script><script src=https://cdn.jsdelivr.net/npm/mermaid@11.5.0/dist/mermaid.min.js></script><script src=https://cdn.jsdelivr.net/npm/cookieconsent@3.1.1/build/cookieconsent.min.js></script><script>window.config={comment:{},cookieconsent:{content:{dismiss:"Got it!",link:"Learn more",message:"This site uses cookies (Google Analytics) to understand traffic."},enable:!0,palette:{button:{background:"#f0f0f0"},popup:{background:"#1aa3ff"}},theme:"edgeless"},data:{"id-1":`flowchart TB
     classDef ext fill:#FF7043,stroke:#BF360C,color:#fff
     classDef hub fill:#4CAF50,stroke:#1B5E20,color:#fff,stroke-width:3px
     classDef gw fill:#2196F3,stroke:#0D47A1,color:#fff
@@ -645,32 +640,27 @@ O->>C: src .50.x dst .60.102</div></div></div></div></main><footer class=footer>
     end
 
     ZA -->|published apps| TH
-    ZA -->|one hostname, HTTP 530| TI
 
     subgraph IZ[izanagi k3s, ns cloudflared, 2 pods]
         CFD[cloudflared]:::k8s
         KC[Keycloak SSO]:::k8s
         APR[web services]:::k8s
         BW[password manager]:::k8s
-        ECHO[echo test service]:::k8s
     end
     TH --> CFD
     CFD --> KC
     CFD --> APR
     CFD --> BW
-    CFD -.-> ECHO
 
     subgraph ORG[Public origins, proxied]
         GHP[GitHub Pages]:::ext
         DUCK[DDNS origins]:::ext
-        OKE[cloud origin, not answering]:::bad
     end
     ZA --> GHP
     ZB --> GHP
     ZC --> GHP
     ZB --> DUCK
     ZA --> DUCK
-    ZA --> OKE
 
     subgraph DNSONLY[DNS only, grey cloud]
         DYN[delegated subzone, NS to CoreDNS]:::ext
