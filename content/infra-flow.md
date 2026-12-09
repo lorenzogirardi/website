@@ -399,32 +399,27 @@ flowchart LR
     end
 
     ZA -->|published apps| TH
-    ZA -->|one hostname, HTTP 530| TI
 
     subgraph IZ[izanagi k3s, ns cloudflared, 2 pods]
         CFD[cloudflared]:::k8s
         KC[Keycloak SSO]:::k8s
         APR[web services]:::k8s
         BW[password manager]:::k8s
-        ECHO[echo test service]:::k8s
     end
     TH --> CFD
     CFD --> KC
     CFD --> APR
     CFD --> BW
-    CFD -.-> ECHO
 
     subgraph ORG[Public origins, proxied]
         GHP[GitHub Pages]:::ext
         DUCK[DDNS origins]:::ext
-        OKE[cloud origin, not answering]:::bad
     end
     ZA --> GHP
     ZB --> GHP
     ZC --> GHP
     ZB --> DUCK
     ZA --> DUCK
-    ZA --> OKE
 
     subgraph DNSONLY[DNS only, grey cloud]
         DYN[delegated subzone, NS to CoreDNS]:::ext
