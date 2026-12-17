@@ -1,4 +1,30 @@
-<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Ai - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/ai/</link><description>Ai - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Sat, 21 Nov 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/ai/" rel="self" type="application/rss+xml"/><item><title>Patch Once, Rebuild Everywhere: A Distroless Base Image Pipeline</title><link>https://www.k8s.it/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/</link><pubDate>Sat, 21 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/</guid><description><![CDATA[<div class="featured-image">
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Ai - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/ai/</link><description>Ai - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Thu, 17 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/ai/" rel="self" type="application/rss+xml"/><item><title>Orange Pi 6 Plus: 45 TOPS I never got, a 56 euro board that runs a 35B model</title><link>https://www.k8s.it/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/</link><pubDate>Thu, 17 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/</guid><description><![CDATA[<div class="featured-image">
+                <img src="/images/orange-pi-6-plus-45-tops-armbian-llama-cpp/featured.jpg" referrerpolicy="no-referrer">
+            </div><h3 id="table-of-contents">Table of Contents</h3>
+<ul>
+<li>The preorder, the refund and the postman</li>
+<li>Why the 45 TOPS were never going to help</li>
+<li>Armbian on a board that does not want it
+<ul>
+<li>Boot from USB, then copy to NVMe</li>
+<li>The hang at &ldquo;Loading initial ramdisk&rdquo;</li>
+</ul>
+</li>
+<li>Making it a proper host</li>
+<li>llama.cpp: where the speed really comes from
+<ul>
+<li>The 0.41 tok/s trap</li>
+<li>Eight cores are faster than twelve</li>
+<li>The memory bandwidth wall</li>
+<li>Vulkan on Mali: not today</li>
+</ul>
+</li>
+<li>The 35B model that beats the 9B</li>
+<li>Plugging it behind the gateway</li>
+<li>Conclusion</li>
+<li>Reflections</li>
+</ul>
+<p>Here we are, again with a board that arrived late, wrong, and then twice.</p>]]></description></item><item><title>Patch Once, Rebuild Everywhere: A Distroless Base Image Pipeline</title><link>https://www.k8s.it/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/</link><pubDate>Sat, 21 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/</guid><description><![CDATA[<div class="featured-image">
                 <img src="/images/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/featured.jpg" referrerpolicy="no-referrer">
             </div><h3 id="table-of-contents">Table of Contents</h3>
 <ul>
@@ -322,36 +348,4 @@
 <li>Conclusion</li>
 <li>Reflections</li>
 </ul>
-<p>Here we are. Every conversation about AI in engineering right now runs on vibes. It&rsquo;s faster. It&rsquo;s cheaper. It&rsquo;s transformative. Ask for a number and the room goes quiet.</p>]]></description></item><item><title>The Safe Zone: Where AI Actually Belongs in Business Processes</title><link>https://www.k8s.it/posts/the-safe-zone-where-ai-actually-belongs-in-business-processes/</link><pubDate>Fri, 24 Jul 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/the-safe-zone-where-ai-actually-belongs-in-business-processes/</guid><description><![CDATA[<div class="featured-image">
-                <img src="/images/the-safe-zone-where-ai-actually-belongs-in-business-processes/featured.jpg" referrerpolicy="no-referrer">
-            </div><h3 id="table-of-contents">Table of Contents</h3>
-<ul>
-<li>Introduction</li>
-<li>The Problem With Urgency</li>
-<li>The Safe Zone Framework</li>
-<li>The Case: Algolia Usage Exporter
-<ul>
-<li>Before / After</li>
-<li>How It&rsquo;s Built</li>
-<li>The Skill Framework: Three Skills, Not One Prompt</li>
-<li>From API Schema to Natural-Language Contract</li>
-<li>What It Exposes</li>
-<li>Numbers That Weren&rsquo;t Visible Before</li>
-</ul>
-</li>
-<li>Why the Pattern Replicates</li>
-<li>The Honest Challenges
-<ul>
-<li>AI Amplifies Whatever Maturity Already Exists</li>
-<li>Tech Debt Doesn&rsquo;t Disappear</li>
-<li>Creating Is Easy. Deploying on Shared Platform Isn&rsquo;t</li>
-<li>Ownership Is Still Informal</li>
-<li>The Escalation Risk: Safe Today, Critical Tomorrow</li>
-</ul>
-</li>
-<li>A Maturity Model, Not a Tech Roadmap</li>
-<li>Security Considerations</li>
-<li>Conclusion</li>
-<li>Reflections</li>
-</ul>
-<p>Here we are. I recently put together an internal presentation on introducing AI into business processes, and the hardest part wasn&rsquo;t the technology. It was convincing people to look in the opposite direction of where they instinctively point AI.</p>]]></description></item></channel></rss>
+<p>Here we are. Every conversation about AI in engineering right now runs on vibes. It&rsquo;s faster. It&rsquo;s cheaper. It&rsquo;s transformative. Ask for a number and the room goes quiet.</p>]]></description></item></channel></rss>

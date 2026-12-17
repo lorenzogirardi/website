@@ -1,4 +1,30 @@
-<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>All Posts - Lorenzo's Blog</title><link>https://www.k8s.it/posts/</link><description>All Posts | Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Fri, 27 Nov 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/posts/" rel="self" type="application/rss+xml"/><item><title>Who Is My Pod Talking To? Per-Peer Network Visibility with a Sidecar</title><link>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</guid><description><![CDATA[<div class="featured-image">
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>All Posts - Lorenzo's Blog</title><link>https://www.k8s.it/posts/</link><description>All Posts | Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Thu, 17 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/posts/" rel="self" type="application/rss+xml"/><item><title>Orange Pi 6 Plus: 45 TOPS I never got, a 56 euro board that runs a 35B model</title><link>https://www.k8s.it/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/</link><pubDate>Thu, 17 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/</guid><description><![CDATA[<div class="featured-image">
+                <img src="/images/orange-pi-6-plus-45-tops-armbian-llama-cpp/featured.jpg" referrerpolicy="no-referrer">
+            </div><h3 id="table-of-contents">Table of Contents</h3>
+<ul>
+<li>The preorder, the refund and the postman</li>
+<li>Why the 45 TOPS were never going to help</li>
+<li>Armbian on a board that does not want it
+<ul>
+<li>Boot from USB, then copy to NVMe</li>
+<li>The hang at &ldquo;Loading initial ramdisk&rdquo;</li>
+</ul>
+</li>
+<li>Making it a proper host</li>
+<li>llama.cpp: where the speed really comes from
+<ul>
+<li>The 0.41 tok/s trap</li>
+<li>Eight cores are faster than twelve</li>
+<li>The memory bandwidth wall</li>
+<li>Vulkan on Mali: not today</li>
+</ul>
+</li>
+<li>The 35B model that beats the 9B</li>
+<li>Plugging it behind the gateway</li>
+<li>Conclusion</li>
+<li>Reflections</li>
+</ul>
+<p>Here we are, again with a board that arrived late, wrong, and then twice.</p>]]></description></item><item><title>Who Is My Pod Talking To? Per-Peer Network Visibility with a Sidecar</title><link>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</guid><description><![CDATA[<div class="featured-image">
                 <img src="/images/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/featured.png" referrerpolicy="no-referrer">
             </div><h3 id="table-of-contents">Table of Contents</h3>
 <ul>
@@ -244,47 +270,4 @@
 <li>Reflections</li>
 </ul>
 <p>Here we are.</p>
-<p>My debug/test API, <code>pytbak</code>, runs a proper CI: unit tests, linting, a Docker build, Trivy scanning, Checkov, a Kubernetes syntax check. Nothing exotic, just the usual pile of gates everyone bolts onto a pipeline these days. And every single one of them talks a different language. Trivy prints CVE tables. Checkov spits out a SARIF file and rule ids that mean nothing unless you&rsquo;ve memorized them. <code>kubectl describe</code> gives you a wall of Kubernetes internals. pytest just wants you to count green dots. Each of these is perfectly readable, as long as you already speak that tool. Stack them all in one Actions log and you basically get a bunch of people talking over each other, none of them talking to you, unless you already know exactly where in the wall of text to look.</p>]]></description></item><item><title>Git on AI Steroids: GitHub Agentic Workflows</title><link>https://www.k8s.it/posts/github-agentic-workflows-git-on-ai-steroids/</link><pubDate>Mon, 07 Sep 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/github-agentic-workflows-git-on-ai-steroids/</guid><description><![CDATA[<div class="featured-image">
-                <img src="/images/github-agentic-workflows-git-on-ai-steroids/featured.jpg" referrerpolicy="no-referrer">
-            </div><h3 id="table-of-contents">Table of Contents</h3>
-<ul>
-<li>The thing I did not want to do</li>
-<li>Enter gh-aw</li>
-<li>Five workflows, one that runs itself</li>
-<li>How a run is wired</li>
-<li>The workflow file, in full</li>
-<li>PR #8: a hidden proxy endpoint</li>
-<li>What the run looked like</li>
-<li>The review it posted</li>
-<li>A finding is a challenge, not a verdict
-<ul>
-<li>The rate-limiter that is not a bug</li>
-<li>The blocklist claim that is wrong in a detail</li>
-<li>The firewall that fails silently</li>
-</ul>
-</li>
-<li>Asking it to fix something, without letting it</li>
-<li>Pairing it with cybersecurity skills
-<ul>
-<li>How the agent picks its skills</li>
-</ul>
-</li>
-<li>What the framework gets right</li>
-<li>Security considerations
-<ul>
-<li>The trust boundary, drawn</li>
-<li>The prompt-injection threat model</li>
-<li>Turning it off</li>
-</ul>
-</li>
-<li>Cost and observability</li>
-<li>Conclusion</li>
-<li>Reflections
-<ul>
-<li>Why an LLM here, and not just more CI</li>
-<li>The gaps that still bother me</li>
-<li>What is still missing</li>
-</ul>
-</li>
-</ul>
-<p>Well, here we are: I wanted a second reviewer on every pull request, a sanity pass on every failed pipeline, and a monthly security sweep, and I was not willing to hand a language model a write token to get any of it.</p>]]></description></item></channel></rss>
+<p>My debug/test API, <code>pytbak</code>, runs a proper CI: unit tests, linting, a Docker build, Trivy scanning, Checkov, a Kubernetes syntax check. Nothing exotic, just the usual pile of gates everyone bolts onto a pipeline these days. And every single one of them talks a different language. Trivy prints CVE tables. Checkov spits out a SARIF file and rule ids that mean nothing unless you&rsquo;ve memorized them. <code>kubectl describe</code> gives you a wall of Kubernetes internals. pytest just wants you to count green dots. Each of these is perfectly readable, as long as you already speak that tool. Stack them all in one Actions log and you basically get a bunch of people talking over each other, none of them talking to you, unless you already know exactly where in the wall of text to look.</p>]]></description></item></channel></rss>

@@ -1,4 +1,30 @@
-<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Monitoring - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/monitoring/</link><description>Monitoring - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Fri, 27 Nov 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/monitoring/" rel="self" type="application/rss+xml"/><item><title>Who Is My Pod Talking To? Per-Peer Network Visibility with a Sidecar</title><link>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</guid><description><![CDATA[<div class="featured-image">
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Monitoring - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/monitoring/</link><description>Monitoring - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Thu, 17 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/monitoring/" rel="self" type="application/rss+xml"/><item><title>Orange Pi 6 Plus: 45 TOPS I never got, a 56 euro board that runs a 35B model</title><link>https://www.k8s.it/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/</link><pubDate>Thu, 17 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/</guid><description><![CDATA[<div class="featured-image">
+                <img src="/images/orange-pi-6-plus-45-tops-armbian-llama-cpp/featured.jpg" referrerpolicy="no-referrer">
+            </div><h3 id="table-of-contents">Table of Contents</h3>
+<ul>
+<li>The preorder, the refund and the postman</li>
+<li>Why the 45 TOPS were never going to help</li>
+<li>Armbian on a board that does not want it
+<ul>
+<li>Boot from USB, then copy to NVMe</li>
+<li>The hang at &ldquo;Loading initial ramdisk&rdquo;</li>
+</ul>
+</li>
+<li>Making it a proper host</li>
+<li>llama.cpp: where the speed really comes from
+<ul>
+<li>The 0.41 tok/s trap</li>
+<li>Eight cores are faster than twelve</li>
+<li>The memory bandwidth wall</li>
+<li>Vulkan on Mali: not today</li>
+</ul>
+</li>
+<li>The 35B model that beats the 9B</li>
+<li>Plugging it behind the gateway</li>
+<li>Conclusion</li>
+<li>Reflections</li>
+</ul>
+<p>Here we are, again with a board that arrived late, wrong, and then twice.</p>]]></description></item><item><title>Who Is My Pod Talking To? Per-Peer Network Visibility with a Sidecar</title><link>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</guid><description><![CDATA[<div class="featured-image">
                 <img src="/images/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/featured.png" referrerpolicy="no-referrer">
             </div><h3 id="table-of-contents">Table of Contents</h3>
 <ul>
@@ -233,17 +259,4 @@
 <p>This is not about network issues:</p>
 <p></p>
 <p>It&rsquo;s about understanding <em>where</em> bandwidth is actually going.</p>
-<p>You&rsquo;re probably used to seeing something like this for your VMs:</p>]]></description></item><item><title>Ambient Sensor for Mere Mortal</title><link>https://www.k8s.it/posts/ambient-sensor-for-mere-mortal/</link><pubDate>Sun, 24 Jan 2021 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/ambient-sensor-for-mere-mortal/</guid><description><![CDATA[<div class="featured-image">
-                <img src="/images/ambient-sensor-for-mere-mortal/Screenshot-2021-01-24-at-21.39.16.jpg" referrerpolicy="no-referrer">
-            </div><p></p>
-<p>In the home automation era, I wanted to understand how simple thermal sensors actually work — not just buy a commercial solution and plug it in, but build the whole thing from scratch. Here&rsquo;s what I put together.</p>
-<h2 id="what-we-need">What We Need</h2>
-<ul>
-<li>ESP8266</li>
-<li>DHT22</li>
-<li>USB power supply</li>
-<li>InfluxDB</li>
-<li>Grafana</li>
-</ul>
-<h2 id="hardware">Hardware</h2>
-<p>I initially considered Arduino but followed a colleague&rsquo;s suggestion to use NodeMCU instead. NodeMCU is an open source platform developed for IoT where you can compile firmware with the sensors you need. Its primary advantage is Lua support, which is significantly simpler than Arduino&rsquo;s C implementation for this kind of work.</p>]]></description></item></channel></rss>
+<p>You&rsquo;re probably used to seeing something like this for your VMs:</p>]]></description></item></channel></rss>
