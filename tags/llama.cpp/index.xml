@@ -11,15 +11,25 @@
 </ul>
 </li>
 <li>Making it a proper host</li>
-<li>llama.cpp: where the speed really comes from
+<li>The benchmarks: four models, 64 configurations
 <ul>
+<li>The models</li>
+<li>The method</li>
 <li>The 0.41 tok/s trap</li>
+<li>The results, model by model</li>
 <li>Eight cores are faster than twelve</li>
+<li>The two builds and flash attention</li>
 <li>The memory bandwidth wall</li>
 <li>Vulkan on Mali: not today</li>
+<li>Before and after: the old install</li>
 </ul>
 </li>
-<li>The 35B model that beats the 9B</li>
+<li>The 35B model that beats the 9B
+<ul>
+<li>ik_llama.cpp</li>
+<li>Tests on the real service</li>
+</ul>
+</li>
 <li>Plugging it behind the gateway</li>
 <li>Conclusion</li>
 <li>Reflections</li>
