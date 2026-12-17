@@ -23,12 +23,19 @@ featuredImage: /images/orange-pi-6-plus-45-tops-armbian-llama-cpp/featured.jpg
     * Boot from USB, then copy to NVMe
     * The hang at "Loading initial ramdisk"
   * Making it a proper host
-  * llama.cpp: where the speed really comes from
+  * The benchmarks: four models, 64 configurations
+    * The models
+    * The method
     * The 0.41 tok/s trap
+    * The results, model by model
     * Eight cores are faster than twelve
+    * The two builds and flash attention
     * The memory bandwidth wall
     * Vulkan on Mali: not today
+    * Before and after: the old install
   * The 35B model that beats the 9B
+    * ik_llama.cpp
+    * Tests on the real service
   * Plugging it behind the gateway
   * Conclusion
   * Reflections
@@ -154,13 +161,34 @@ The LLM metrics (tokens per second, RSS, process CPU, `/health` latency) come fr
 
 Summary row, system row, application row and a business row: "does the gateway get answers from this box?". The red bits in the availability tile are me stopping the service for benchmarks.
 
-## llama.cpp: where the speed really comes from
+## The benchmarks: four models, 64 configurations
 
-I built llama.cpp twice from the same commit: one with explicit flags `-march=armv9-a+dotprod+sve2+i8mm+bf16`, one with `GGML_NATIVE`, OpenMP and KleidiAI. Both with Vulkan compiled in, because the Mali GPU shares memory with the CPU and I wanted to see with my own numbers if it helps.
+I built llama.cpp twice from the same commit (`bbad387`): one with explicit flags `-march=armv9-a+dotprod+sve2+i8mm+bf16` (`build`), one with `GGML_NATIVE`, OpenMP and KleidiAI (`build-kleidiai`). Both with Vulkan compiled in, because the Mali GPU shares memory with the CPU and I wanted to see with my own numbers if it helps.
+
+### The models
+
+| Model | File | Size | Why it is here |
+|-------|------|-----:|----------------|
+| Qwen2.5 3B Instruct Q5_K_M | `qwen2.5-3b-instruct-q5_k_m.gguf` | 2.43 GB | small and classic architecture, good to separate runtime problems from model problems |
+| Qwen3.5 9B OBLITERATED Q4_K_M | `mradermacher/...-GGUF` | 5.62 GB | uncensored 9B, the one I was already running |
+| Qwen3.5 9B Ultra-Uncensored-Heretic Q4_K_M | `llmfan46/...-GGUF` | 5.52 GB | second 9B candidate, same architecture |
+| Qwen4 35B-A3B Uncensored IQ2_XXS | `AtomicChat/...-GGUF`, 2 shards | 23.13 GB | MoE, ~3B active parameters per token |
+
+### The method
+
+`llama-bench` on the pure CPU (`-dev none`), `-p 64 -n 64 -r 3`, **service stopped** during the runs. For each model I varied:
+
+  * build: `build` or `build-kleidiai`
+  * threads: 4, 6, 8 pinned on the A720 cores (`taskset -c 0,1,6-11`), and 12 not pinned
+  * flash attention: off or on
+
+That is 16 runs per model, 64 configurations in total, 192 repetitions per test type. With pinned threads the standard deviation is 0.2-0.4% (median), up to 6% with 12 unpinned threads, because the OS moves threads between cores.
+
+A first campaign was done with a download running in the background, and it gave 5.9 tok/s on the 9B instead of 7.3. Redone with the service stopped. Lesson: do not benchmark while something else is hitting the disk and the network.
 
 ### The 0.41 tok/s trap
 
-First measure on a 3B model, `-ngl 0`, so "CPU only", right? Naaaa.
+First measure on the 3B, `-ngl 0`, so "CPU only", right? Naaaa.
 
 | Configuration | pp64 | tg32 |
 |---------------|-----:|-----:|
@@ -169,15 +197,74 @@ First measure on a 3B model, `-ngl 0`, so "CPU only", right? Naaaa.
 
 With Vulkan compiled in, the weights stay in RAM but the **matrix operations are still sent to the Vulkan device**, and the Mesa `panvk` driver is very slow. Forty times slower generation, no error, nothing. The fix is `--device none` (`-dev none` in `llama-bench`), and it is in every service unit now.
 
+### The results, model by model
+
+Columns: generation (tok/s) with flash attention off and on, and prompt processing (pp64, tok/s) with flash attention on. In bold the best generation.
+
+**Qwen2.5 3B Q5_K_M**
+
+| Build | Threads | tg fa=0 | tg fa=1 | pp64 |
+|-------|--------:|--------:|--------:|-----:|
+| build | 4 | 11.12 | 11.62 | 38.0 |
+| build | 6 | 14.55 | 15.21 | 46.5 |
+| build | 8 | 16.00 | **16.54** | 61.6 |
+| build | 12 (not pinned) | 9.42 | 9.55 | 35.8 |
+| kleidiai | 4 | 11.29 | 11.81 | 43.0 |
+| kleidiai | 6 | 13.96 | 14.62 | 51.8 |
+| kleidiai | 8 | 15.16 | 15.86 | 68.8 |
+| kleidiai | 12 (not pinned) | 9.85 | 10.95 | 39.2 |
+
+**Qwen3.5 9B OBLITERATED Q4_K_M**
+
+| Build | Threads | tg fa=0 | tg fa=1 | pp64 |
+|-------|--------:|--------:|--------:|-----:|
+| build | 4 | 6.48 | 6.55 | 19.1 |
+| build | 6 | 7.20 | 7.26 | 25.0 |
+| build | 8 | 7.23 | **7.27** | 31.9 |
+| build | 12 (not pinned) | 4.79 | 4.86 | 19.3 |
+| kleidiai | 4 | 6.66 | 6.73 | 22.9 |
+| kleidiai | 6 | 6.76 | 6.83 | 29.7 |
+| kleidiai | 8 | 6.68 | 6.72 | 37.4 |
+| kleidiai | 12 (not pinned) | 5.24 | 5.22 | 21.5 |
+
+**Qwen3.5 9B Ultra-Uncensored-Heretic Q4_K_M**
+
+| Build | Threads | tg fa=0 | tg fa=1 | pp64 |
+|-------|--------:|--------:|--------:|-----:|
+| build | 4 | 6.69 | 6.76 | 19.4 |
+| build | 6 | 7.34 | 7.38 | 25.4 |
+| build | 8 | 7.22 | **7.39** | 32.5 |
+| build | 12 (not pinned) | 4.88 | 4.96 | 19.7 |
+| kleidiai | 4 | 6.84 | 6.91 | 22.0 |
+| kleidiai | 6 | 6.97 | 7.02 | 28.7 |
+| kleidiai | 8 | 6.89 | 6.92 | 36.9 |
+| kleidiai | 12 (not pinned) | 5.08 | 5.11 | 21.4 |
+
+**Qwen4 35B-A3B Uncensored IQ2_XXS**
+
+| Build | Threads | tg fa=0 | tg fa=1 | pp64 |
+|-------|--------:|--------:|--------:|-----:|
+| build | 4 | 7.97 | 8.08 | 15.2 |
+| build | 6 | 10.04 | 10.18 | 21.1 |
+| build | 8 | 11.04 | **11.28** | 26.5 |
+| build | 12 (not pinned) | 4.62 | 4.71 | 14.6 |
+| kleidiai | 4 | 8.43 | 8.54 | 18.3 |
+| kleidiai | 6 | 9.61 | 9.72 | 25.7 |
+| kleidiai | 8 | 10.27 | 10.33 | 32.7 |
+| kleidiai | 12 (not pinned) | 4.89 | 5.13 | 15.8 |
+
+The winner is the same for all four: **`build`, 8 threads on the A720, `--device none`**. The two 9B are a tie (7.27 against 7.39 tok/s, +1.7% for Heretic, no practical effect).
+
 ### Eight cores are faster than twelve
 
-This one surprised me. The CIX P1 has 8 big cores and 4 little ones. With all 12 threads, ggml syncs every thread after each operation, so the slow A520 cores gate every barrier. Pinning to the A720 only (`taskset -c 0,1,6-11`) gave:
+This one surprised me. The CIX P1 has 8 big cores and 4 little ones. With all 12 threads, ggml syncs every thread after each operation, so the slow A520 cores gate every barrier. Cost of using all the cores instead of the 8 pinned A720 (`build`, flash attention on):
 
-| Model | tg, 8 A720 pinned | tg, 12 cores | Loss |
-|-------|------------------:|-------------:|-----:|
-| Qwen3.5 9B Q4_K_M | 7.27 | 4.86 | 33% |
-| Qwen2.5 3B Q5_K_M | 16.54 | 9.55 | 42% |
-| Qwen4 35B-A3B IQ2_XXS | 11.28 | 4.71 | 58% |
+| Model | tg, 8 A720 | tg, 12 cores | Loss tg | Loss pp |
+|-------|-----------:|-------------:|--------:|--------:|
+| Qwen3.5 9B OBLITERATED | 7.27 | 4.86 | 33% | 40% |
+| Qwen3.5 9B Heretic | 7.39 | 4.96 | 33% | 39% |
+| Qwen2.5 3B | 16.54 | 9.55 | 42% | 42% |
+| Qwen4 35B-A3B | 11.28 | 4.71 | **58%** | 45% |
 
 More threads, slower. In the service unit it is one line: `CPUAffinity=0 1 6 7 8 9 10 11`.
 
@@ -185,43 +272,118 @@ More threads, slower. In the service unit it is one line: `CPUAffinity=0 1 6 7 8
 
 btop during a run: the eight A720 at 97-99%, the four A520 idle at 2-8%. That is exactly what I want to see.
 
+The prompt scales with the cores (it is compute-bound), generation saturates already at 6 threads (it is memory-bound): on the 9B going from 6 to 8 threads gains +28% on the prompt and nothing on generation. I keep 8 for the prompt.
+
+### The two builds and flash attention
+
+| Model | `build` pp / tg | `build-kleidiai` pp / tg | Delta pp | Delta tg |
+|-------|----------------:|-------------------------:|---------:|---------:|
+| 9B OBLITERATED | 31.9 / 7.27 | 37.4 / 6.72 | +17% | -7% |
+| 9B Heretic | 32.5 / 7.39 | 36.9 / 6.92 | +13% | -6% |
+| 3B | 61.6 / 16.54 | 68.8 / 15.86 | +12% | -4% |
+| Qwen4 35B-A3B | 26.5 / 11.28 | 32.7 / 10.33 | +23% | -8% |
+
+KleidiAI wins on the prompt (+12 to +23%) and loses on generation (-4 to -8%). For agent use generation dominates, so I kept the plain armv9 build.
+
+Flash attention is worth +0.5 to +3.4% in generation on `build`, close to the noise (3B: 16.54 ± 0.49 against 16.00 ± 0.09), and I measured it only at a 64-token context. I did not force it in the service.
+
 ### The memory bandwidth wall
 
 For a dense model every generated token reads all the weights once, so `file size x tok/s` is roughly the bytes per second read from RAM:
 
 | Model | Size | tg (tok/s) | Implied bandwidth |
 |-------|-----:|-----------:|------------------:|
-| Qwen2.5 3B Q5_K_M | 2.44 GB | 16.54 | 40.2 GB/s |
+| Qwen2.5 3B Q5_K_M | 2.43 GB | 16.54 | 40.2 GB/s |
 | Qwen3.5 9B OBLITERATED Q4_K_M | 5.62 GB | 7.27 | 40.8 GB/s |
 | Qwen3.5 9B Heretic Q4_K_M | 5.52 GB | 7.39 | 40.8 GB/s |
 
-Three different models, the same ~40 GB/s. That is the answer to the 45 TOPS question: **generation is bound by memory, not by compute**. No build and no flag moved it more than 5-8%. The two builds confirm it: KleidiAI is 12-23% faster on the prompt (compute-bound) and 4-8% slower on generation. For agent use generation dominates, so I kept the plain armv9 build.
+Three different models, the same ~40 GB/s. That is the answer to the 45 TOPS question: **generation is bound by memory, not by compute**. No build and no flag moved it more than 5-8%.
 
 The 40 GB/s is deduced, not measured with a bandwidth tool. Worth saying.
 
+For the Qwen4 the same math gives 261 GB/s, physically impossible on this memory. Obviously a MoE does not read the whole file for each token, only the experts chosen by the router plus the shared tensors.
+
 ### Vulkan on Mali: not today
 
-`-dev Vulkan0 -ngl 99` ends with `vk::OutOfDeviceMemoryError`, and with small batches (`-b 64 -ub 64`) with `vk::DeviceLostError`. Mesa itself says `panvk` is not a conformant implementation, testing use only. The closed CIX driver exists, but the installer script adds an APT pin with priority 1001, installs a 6.6 kernel and puts it first in GRUB, on a headless host with no console. I read the 784 lines of the script before running anything, and decided not to. Expected gain: zero or negative, given the bandwidth wall. Risk: an unreachable box after the reboot.
+On the old Ubuntu install I had already measured Vulkan on a 9B-class model at 2.0 tok/s of prompt against 22.7 for the CPU. On the new one:
+
+| Test | Result |
+|------|--------|
+| 3B, `-ngl 99`, Vulkan `panvk` | crash `vk::OutOfDeviceMemoryError` |
+| Qwen4, `-ngl 99 -b 64 -ub 64` | crash `vk::OutOfDeviceMemoryError` |
+| Qwen4, `-ngl 8 -b 64 -ub 64` | crash `vk::DeviceLostError` |
+
+Mesa itself says `panvk` is not a conformant implementation, testing use only. The closed CIX driver exists, but the installer script adds an APT pin with priority 1001, installs a 6.6 kernel and puts it first in GRUB, on a headless host with no console. I read the 784 lines of the script before running anything, and decided not to. Expected gain: zero or negative, given the bandwidth wall. Risk: an unreachable box after the reboot.
 
 If it isn't there, it can't break.
 
+### Before and after: the old install
+
+For reference, the numbers I had on the previous Ubuntu 24.04 install (kernel 6.6.89-cix). Not comparable one to one: different system, models and quantizations.
+
+| Date | Model / runtime | pp | tg |
+|------|-----------------|---:|---:|
+| 2026-09-01 | Qwen3.5 9B, ik_llama.cpp | 22.0 | 6.7 |
+| 2026-09-01 | Qwen3.5 4B, ik_llama.cpp | 38.3 | 12.6 |
+| 2026-11-16 | Qwen3.5 9B, llama.cpp | 29.43 | 7.06 |
+| 2026-11-16 | Qwen3.5 9B, ik_llama.cpp | 30.25 | 6.77 |
+| 2026-11-16 | Defiant Fable 9B, llama.cpp | 28.06 | 3.21 |
+
+Armbian with the 6.18 kernel gives 7.27 on the same 9B class: in line, with no regression. And the Defiant Fable, an uncensored 9B with the output tensor at 16 bit, was dropped in November because it was slower.
+
 ## The 35B model that beats the 9B
 
-Enter the **MoE**. Qwen4-35B-A3B has 35 billion parameters in total but only ~3 billion active per token. In IQ2_XXS it is a 23 GB file that fits in 31 GB of RAM (the Q4_K_M, 38.6 GB, does not, I checked before downloading... well, I started a download by mistake and killed it).
+Enter the **MoE**. Qwen4-35B-A3B has 35 billion parameters in total but only ~3 billion active per token. In IQ2_XXS it is a 23 GB file that fits in 31 GB of RAM. The Q4_K_M (38.6 GB) does not fit, I checked before downloading... well, I started the download by mistake and killed it. The other quantizations in the repo: IQ2_XS 24.2 GB, IQ3_S 31.1 GB (too tight), IQ4_XS 35.4 GB.
 
-Result: **11.3 tok/s**, faster than the dense 9B at 7.3. Four times the file size, more speed, because the router reads only the experts it needs.
+Result: **11.3 tok/s**, faster than the dense 9B at 7.3. Four times the file size, 55% more generation speed, because the router reads only the experts it needs. A curiosity: `llama-bench` counts 56.4 billion parameters and 3.28 bits per weight, not the 35B and 2.06 bpw of the label. I did not investigate.
+
+What it means in practice, for a 1000-token prompt and a 200-token answer (`llama-bench` numbers, no server overhead):
+
+| Model | 200 tokens generated | 1000 tokens of prompt | Total |
+|-------|---------------------:|----------------------:|------:|
+| Qwen2.5 3B | 12.1 s | 16.2 s | 28.3 s |
+| 9B OBLITERATED | 27.5 s | 31.3 s | 58.9 s |
+| 9B Heretic | 27.1 s | 30.8 s | 57.8 s |
+| Qwen4 35B-A3B | 17.7 s | 37.7 s | 55.5 s |
+
+For long answers the Qwen4 is faster, for long prompts with short answers the 9B is slightly ahead.
+
+### ik_llama.cpp
 
 Then I tried `ik_llama.cpp`, the fork with better CPU kernels, on the same model and the same pinned cores:
 
-| Runtime | pp64 | tg64 |
-|---------|-----:|-----:|
-| llama.cpp | 26.7 | 11.3 |
-| ik_llama.cpp | 47.9 | 11.9 |
-| **ik_llama.cpp with `-rtr 1`** | **51.9** | **12.9** |
+| Runtime and options | pp64 | tg64 |
+|---------------------|-----:|-----:|
+| llama.cpp (control) | 26.72 | 11.33 |
+| ik_llama.cpp, `-t 8` | 47.90 | 11.89 |
+| **ik_llama.cpp, `-t 8 -rtr 1`** | **51.87** | **12.91** |
+| ik_llama.cpp, `-t 8 -fmoe 0` | 47.83 | 11.86 |
+| ik_llama.cpp, `-t 6` | 37.16 | 10.49 |
+| ik_llama.cpp, 12 threads not pinned | 16.95 | 5.46 |
 
-Prompt almost doubled (+94%), generation +14%. `-rtr` repacks the weights in RAM at load time. It runs now with 21.9 GiB of RSS, 8 GiB available and swap at 0.
+Prompt almost doubled (+94%), generation +14%, and the A520 effect shows up again (-65% prompt, -54% generation with 12 threads). `-rtr` repacks the weights in RAM at load time. It runs now with 21.9 GiB of RSS, 8 GiB available and swap at 0.
 
-One gotcha with the fork: turning off the reasoning with the same flag as llama.cpp did **not** work. 0 clean answers out of 12, each costing ~60 tokens of thinking mixed into the text. What worked was `--jinja --reasoning-budget 0`: 12 out of 12, 3-5 tokens per answer.
+One gotcha with the fork: turning off the reasoning with the same flag as llama.cpp did **not** work. Six requests per case, two prompts (`pong` and `17*23`):
+
+| Server configuration | Clean answers | Average tokens per answer |
+|----------------------|--------------:|--------------------------:|
+| llama.cpp, `--chat-template-kwargs {"enable_thinking":false}` | 12 / 12 | 2-4 |
+| ik_llama.cpp, `--reasoning off` | 0 / 12 | 58-66 |
+| ik_llama.cpp, `--reasoning off` + per-request kwargs | 0 / 12 | 61-68 |
+| ik_llama.cpp, `--jinja --reasoning-budget 0` | **12 / 12** | **3-5** |
+
+Without the right flag every answer costs about 20 times the tokens, with the thinking mixed into the text.
+
+### Tests on the real service
+
+| Test | Result |
+|------|--------|
+| 9B, a short request | 6.04-7.24 tok/s depending on background load |
+| Qwen4, `17*23` | correct, 10.22 tok/s (llama.cpp) |
+| Qwen4 through the gateway, 200 tokens | 19.5 s total, about 10.3 tok/s |
+| Both models loaded together | RAM used 8.6 GB, cache 23.4 GB, swap 0, the 9B at 7.24 tok/s |
+| Streaming (SSE) through the gateway | chunks arrive fine |
+| 31-token prompt through the gateway | `cached_tokens` 13: prefix cache works |
 
 A test through the gateway, asking for "explain in 12 row what is nftables and how to configure":
 
