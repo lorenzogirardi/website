@@ -1,40 +1,4 @@
-<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Containers - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/containers/</link><description>Containers - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Thu, 17 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/containers/" rel="self" type="application/rss+xml"/><item><title>Orange Pi 6 Plus: 45 TOPS I never got, a 56 euro board that runs a 35B model</title><link>https://www.k8s.it/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/</link><pubDate>Thu, 17 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/</guid><description><![CDATA[<div class="featured-image">
-                <img src="/images/orange-pi-6-plus-45-tops-armbian-llama-cpp/featured.jpg" referrerpolicy="no-referrer">
-            </div><h3 id="table-of-contents">Table of Contents</h3>
-<ul>
-<li>The preorder, the refund and the postman</li>
-<li>Why the 45 TOPS were never going to help</li>
-<li>Armbian on a board that does not want it
-<ul>
-<li>Boot from USB, then copy to NVMe</li>
-<li>The hang at &ldquo;Loading initial ramdisk&rdquo;</li>
-</ul>
-</li>
-<li>Making it a proper host</li>
-<li>The benchmarks: four models, 64 configurations
-<ul>
-<li>The models</li>
-<li>The method</li>
-<li>The 0.41 tok/s trap</li>
-<li>The results, model by model</li>
-<li>Eight cores are faster than twelve</li>
-<li>The two builds and flash attention</li>
-<li>The memory bandwidth wall</li>
-<li>Vulkan on Mali: not today</li>
-<li>Before and after: the old install</li>
-</ul>
-</li>
-<li>The 35B model that beats the 9B
-<ul>
-<li>ik_llama.cpp</li>
-<li>Tests on the real service</li>
-</ul>
-</li>
-<li>Plugging it behind the gateway</li>
-<li>Conclusion</li>
-<li>Reflections</li>
-</ul>
-<p>Here we are, again with a board that arrived late, wrong, and then twice.</p>]]></description></item><item><title>Patch Once, Rebuild Everywhere: A Distroless Base Image Pipeline</title><link>https://www.k8s.it/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/</link><pubDate>Sat, 21 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/</guid><description><![CDATA[<div class="featured-image">
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Containers - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/containers/</link><description>Containers - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Sat, 21 Nov 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/containers/" rel="self" type="application/rss+xml"/><item><title>Patch Once, Rebuild Everywhere: A Distroless Base Image Pipeline</title><link>https://www.k8s.it/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/</link><pubDate>Sat, 21 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/</guid><description><![CDATA[<div class="featured-image">
                 <img src="/images/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/featured.jpg" referrerpolicy="no-referrer">
             </div><h3 id="table-of-contents">Table of Contents</h3>
 <ul>
