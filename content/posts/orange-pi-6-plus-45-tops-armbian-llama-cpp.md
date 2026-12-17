@@ -2,16 +2,26 @@
 title: "Orange Pi 6 Plus: 45 TOPS I never got, a 56 euro board that runs a 35B model"
 date: 2026-12-17
 draft: false
-description: "A year with the Orange Pi 6 Plus: the NPU that was not for LLMs, a refund plus a customs bill, then Armbian, llama.cpp and a 35B MoE model at 12 tok/s on CPU."
+description: "Orange Pi 6 Plus (CIX P1) LLM benchmarks: why the 45 TOPS NPU is unusable, Armbian install, llama.cpp and ik_llama.cpp on CPU, Qwen 35B MoE at 12 tok/s."
 tags:
-  - ai
-  - homelab
-  - arm
+  - orange pi 6 plus
+  - orange pi
+  - cix p1
   - armbian
   - llama.cpp
-  - performance
+  - ik_llama.cpp
+  - llm
+  - local llm
+  - npu
+  - qwen
+  - moe
+  - sbc
+  - arm
+  - homelab
+  - self-hosted
+  - benchmark
+  - ai
   - monitoring
-  - containers
 featuredImage: /images/orange-pi-6-plus-45-tops-armbian-llama-cpp/featured.jpg
 ---
 
