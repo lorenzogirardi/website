@@ -5,23 +5,17 @@ draft: false
 description: "Orange Pi 6 Plus (CIX P1) LLM benchmarks: why the 45 TOPS NPU is unusable, Armbian install, llama.cpp and ik_llama.cpp on CPU, Qwen 35B MoE at 12 tok/s."
 tags:
   - orange pi 6 plus
-  - orange pi
-  - cix p1
   - armbian
   - llama.cpp
   - ik_llama.cpp
   - llm
   - local llm
   - npu
-  - qwen
-  - moe
-  - sbc
-  - arm
+  - benchmark
   - homelab
   - self-hosted
-  - benchmark
   - ai
-  - monitoring
+  - arm
 featuredImage: /images/orange-pi-6-plus-45-tops-armbian-llama-cpp/featured.jpg
 ---
 
