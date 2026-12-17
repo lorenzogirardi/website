@@ -11,6 +11,7 @@ tags:
   - automation
   - prometheus
   - security
+  - github
 featuredImage: /images/sherlock-holmes-in-a-bottle/featured.jpg
 ---
 
@@ -38,6 +39,15 @@ featuredImage: /images/sherlock-holmes-in-a-bottle/featured.jpg
     * Exec: first one namespace, then all
     * Before and after: the nginx question
   * Asking about a CVE from my phone
+  * Giving Holmes the pipelines
+    * Wiring it
+    * A broken pipeline, asked in plain words
+    * The same thing from my phone
+    * The question that was too vague
+  * Charts in Telegram
+    * Why the bridge draws it
+    * Two sources of data
+    * The function that draws it
   * Security considerations
   * Conclusion
   * Reflections
@@ -545,6 +555,183 @@ The JVM flag `-XX:-UseBASE64Intrinsics`, set through `JAVA_OPTS_APPEND`, is the 
 
 The real fix was to leave `24.0.5` (unsupported, still in `start-dev` mode) for an image with a patched JDK, and I did it the same day: `26.8.2-3`, on OpenJDK 21.0.13.1. It is not a tag change. The hostname and proxy options of 24 were removed in 26, health and metrics moved to a management port (9000), the metrics SPI I ran is built for 24, and the caches and sessions are reset. So the order was: a database dump, a restore into a temporary namespace, Keycloak 26.8.2-3 started on that copy with the new configuration (the schema migrated cleanly, issuer, health and JDK checked), and only then the cutover on the real Deployment, with `Recreate` instead of `RollingUpdate` so two versions never share a database during a migration. Three things still need work after the upgrade: the old Grafana dashboard was built on the SPI metric names and is now empty, I never checked custom themes, and the service still runs in `start-dev`.
 
+## Giving Holmes the pipelines
+
+Strange... the cluster was the easy part. Most of what breaks in my week does not break in Kubernetes. It breaks in GitHub Actions: a pipeline goes red, I open the run, find the failed job, scroll four hundred lines of log, and try to decide whether the fault is mine, a dependency's or the runner's.
+
+One of my repositories, `flask-test-api`, makes this worse on purpose. AI agents write, review and merge its pull requests, and a guard workflow called **Pipeline Health** goes red when something that should have stopped a change did not. A red run there is rarely a failing test. It is a statement about the process, and I want it explained in a sentence.
+
+Enter the **GitHub MCP add-on**. The Holmes chart can deploy GitHub's own MCP server next to Holmes: one pod, one Service and a NetworkPolicy in the `holmes` namespace. Holmes talks to it over HTTP, and the server talks to the GitHub API with my token.
+
+{{< mermaid >}}
+flowchart LR
+    U([Telegram])
+    B[telegram-bridge]
+    H[holmes]
+    G[github-mcp-server :8000]
+    A([api.github.com])
+
+    U -->|1 question| B
+    B -->|2 POST /api/chat| H
+    H -->|3 MCP over HTTP| G
+    G -->|4 token| A
+    A -->|run, job logs, PR| G
+    H -->|5 answer| B
+    B --> U
+{{< /mermaid >}}
+
+### Wiring it
+
+The credential is a fine-grained personal access token, created by hand and stored in a Secret like every other key in this setup. It has to be **read-only**: Actions, Contents, Metadata and Pull requests, all on Read. Nothing in the list needs write access to answer "why did this fail".
+
+```bash
+kubectl -n holmes create secret generic github-mcp-token --from-literal=token=<the-token>
+```
+
+The values are short. I enable only the toolsets I need, and I leave `issues` out because its tools write:
+
+```yaml
+mcpAddons:
+  github:
+    enabled: true
+    auth:
+      secretName: github-mcp-token     # key "token", never in git
+    config:
+      toolsets: "repos,pull_requests,actions,context"
+```
+
+`actions` is the one that matters: it lists workflow runs and reads job logs. `repos` lets Holmes open a file at a commit, and `pull_requests` lets it read the PR that triggered the run. `context` exposes a harmless `get_me` call that Holmes uses at startup to check the token, so a bad token disables the toolset instead of pretending to work.
+
+After a `helm upgrade` the new pod is up in about twenty seconds. Its first log line is worth reading, though:
+
+```text
+level=INFO msg="starting server" version=v1.4.0 host="" lockdownEnabled=false readOnly=false
+```
+
+`readOnly=false`. The server itself is not read-only, so the boundary is the token, not the pod. It is the same lesson as the ClusterRole earlier: check what the credential can do, not what the prompt says.
+
+### A broken pipeline, asked in plain words
+
+I asked the chat endpoint the same way the bot does: *why did the last Pipeline Health run on main fail?* Holmes did not answer from memory. It listed the workflow runs, picked the failed one, read the job log and then followed the pull request named in it. The tools it called are the ones from the toolsets above: `actions_list`, `get_job_logs`, `get_file_contents` and `pull_request_read`.
+
+It first corrected my question. The latest run was green. The last **red** one was run #697, and the failing step was `Check the pipeline`, with this line in the log:
+
+```text
+### 1 certification(s) given although an agent could not do its job
+- PR #462: QA could not add the tests this change may need
+```
+
+Then it explained it. Pull request #462 had been certified and merged even though the QA agent never managed to add its tests: the test it wrote failed twice with `RuntimeError: Task group is not initialized. Make sure to use run().`, so the agent threw the files away and the change went through with the tests it already had. Pipeline Health exists to notice exactly that, and it went green again by itself once the pull request aged out of the window the check looks at.
+
+That is the whole value in one answer: the run, the step, the line, the pull request and the reason, in a few seconds and without me opening a browser.
+
+It is also, once more, the first half of an answer. Holmes read the symptom exactly and did not say why the test failed. That part I knew from reproducing it: the test client I use does not start the app lifespan, so the MCP session manager never runs. The fix is a test that enters `app.router.lifespan_context(app)`. The agent gave me the finding, and I supplied the cause.
+
+### The same thing from my phone
+
+The real test is the bot. I asked it the way I would at the bus stop, with no repository and no workflow: *write in english, last failed pipeline, propose fix*. The run, the job, the failing step and the cause all come from GitHub, not from the cluster.
+
+![Telegram: asking the bot for the last failed pipeline, the answer comes from GitHub](/images/sherlock-holmes-in-a-bottle/holmes-github-pipeline.png)
+
+And the second half of the question, the fix:
+
+![Telegram: the same answer, the proposed fix](/images/sherlock-holmes-in-a-bottle/holmes-github-fix.png)
+
+### The question that was too vague
+
+My first real try from Telegram was lazier: *last failed pipeline in github*. It took **2 minutes and 13 seconds** and more than 40 tool calls. Holmes did not know which repository I meant, so it searched several of them, and it also ran `kubectl` and Prometheus queries, because the bridge prepends the recent automatic notifications to every question and I had just fired a test alert.
+
+The same question with the repository and the workflow in it took **42 seconds and 8 tool calls**. Nothing was broken, the agent was doing its job on a vague question. A GitHub-aware Holmes needs the same thing a colleague needs: the repository, the workflow, and ideally the branch.
+
+## Charts in Telegram
+
+Once Holmes could read pipelines, the next question was obvious: *show me*. A week of CPU, the duration of the last 15 runs, pods per namespace. A paragraph of numbers is the wrong answer to those.
+
+Mermaid, which I use everywhere else in this blog, does not work here: Telegram does not render it. The answer has to be a picture, a **PNG** sent with `sendPhoto` right after the text.
+
+### Why the bridge draws it
+
+The first question is who draws it, and the answer is not Holmes. Three reasons.
+
+1. **Holmes cannot run code, on purpose.** Its `bash` toolset is an allowlist of read-only `kubectl` verbs plus `kubectl exec`. Letting it run Python with matplotlib would mean arbitrary code execution driven by a model that reads untrusted logs. That is the opposite of everything in the security section below.
+2. **A model is good at deciding what to plot and bad at pixels.** Holmes chooses the query, the period and the title. How a line is drawn should be deterministic, testable and free of tokens, and a function is all three.
+3. **The bridge is the piece that already has everything.** It talks to Telegram (`sendPhoto`), and it receives the whole `/api/chat` response, including the `tool_calls` with their raw results. No new service, no extra container, and no data sent to a chart API on the internet.
+
+So the split is simple: **Holmes decides what to show, the bridge decides how to draw it.**
+
+{{< mermaid >}}
+flowchart LR
+    U([Telegram])
+    B[telegram-bridge]
+    H[holmes]
+    P[(vmsingle)]
+    G[github-mcp-server]
+
+    U -->|1 question| B
+    B -->|2 POST /api/chat| H
+    H -->|3 PromQL| P
+    H -->|3 runs, logs| G
+    H -->|4 text and tool_calls| B
+    B -->|5 text| U
+    B -->|6 PNG| U
+{{< /mermaid >}}
+
+### Two sources of data
+
+The part I had not expected: Holmes already tries to do this. Its Prometheus toolset tells the model to embed a graph by writing a reference to the tool call:
+
+```text
+<< {"type": "promql", "tool_name": "execute_prometheus_range_query", "tool_call_id": "call-282dba05"} >>
+```
+
+It is made for the Robusta web UI. In my bot it showed up as noise now and then, depending on the mood of the model. I first removed it from the messages, then realised it is exactly the hook I needed. Every entry of `tool_calls` has its `result`, and for the Prometheus ones that is the **exact matrix** the query returned (337 points for a week at 30 minutes). The bridge finds the call named in the reference, parses the matrix and draws it. The model never copies a number.
+
+For anything else (GitHub runs, `kubectl` output, a computed value) there is no tool call to point at. For that I wrote a **skill**, which the chart mounts from the values:
+
+```yaml
+customSkills:
+  telegram-charts:
+    content: |
+      ---
+      description: Use when the user asks for a graph, chart, plot, trend or a visual comparison of data.
+      ---
+      After the analysis add ONE fenced block with the language `chart` and a JSON object:
+      {"title": "Pipeline duration, last 20 runs", "type": "line", "unit": "s",
+       "x": ["run 101", "run 102"], "series": [{"name": "build", "values": [210, 198]}]}
+      At most 8 series, 60 points per series. Copy the values exactly from tool results.
+      Never invent a value. If you do not have the data, say so instead of drawing.
+```
+
+The bridge reads that block, removes it from the text and draws it. Same renderer, two doors. The difference is that here the numbers pass through the model, so a wrong digit is possible, and that is why the skill asks for few points and exact values.
+
+### The function that draws it
+
+Both doors end in the same plain structure, a spec, and in one function that turns it into bytes:
+
+```python
+spec = {"title": "CPU usage %", "type": "line", "unit": "%",
+        "series": [{"name": "izanagi", "points": [[1795723200, 18.2], [1795725000, 18.1]]}]}
+png = chart.render(spec, tz)             # PNG bytes
+send_photo(chat_id, png, chart.caption(spec, tz))
+```
+
+The bridge runs on `python:3.12-slim` with its code mounted from a ConfigMap, and I want to keep it that way: no image to build, nothing to patch. Pillow would be a few megabytes and matplotlib a lot more, so `chart.py` uses **zlib** and nothing else. A PNG is a header, a compressed block of pixels and a checksum, which is less scary than it sounds:
+
+```python
+def png(self):
+    raw = b"".join(b"\x00" + bytes(self.buf[y * self.w * 3:(y + 1) * self.w * 3]) for y in range(self.h))
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", self.w, self.h, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
+```
+
+Lines are anti-aliased by measuring, for every pixel near a segment, the distance to that segment. There are no font files, so the axes use a 3x5 pixel digit font built into the script, and everything that is a name (title, series, categories) goes in the **caption** of the photo, where Telegram uses a real font. A week of data renders in a few hundredths of a second.
+
+![Telegram chart](/images/sherlock-holmes-in-a-bottle/holmes-telegram-chart.png)
+
+The limits are the ones you would expect. The picture is a snapshot, not a live panel: to refresh it you ask again. Names are only in the caption, three charts per answer at most, and a block that is not valid JSON stays on screen as code, so a bad answer is visible instead of silently dropped.
+
 ## Security considerations
 
 1. **Read-only is a property of the ClusterRole, not of the prompt.** The prompt says "do not modify anything", but what matters is that the ServiceAccount cannot. Check the role, not the instructions.
@@ -556,6 +743,8 @@ The real fix was to leave `24.0.5` (unsupported, still in `start-dev` mode) for 
 7. **Every toolset is also a data flow.** Whatever a tool returns, a pod's environment or a page from the web, is sent to the LLM provider. I enable a toolset only for a question I actually need to answer, and the two I added came from a real one (the NGINX2Root check).
 8. **Decide the exec scope on purpose, and verify it with the right command.** `bash` is on with the `core` allowlist and `sudo` and `su` are blocked, but the allowlist cannot see what runs inside a pod. I started with a Role limited to one namespace, found it too narrow for cluster-wide questions, and moved to a ClusterRole that grants `pods/exec` and nothing else. Whichever you pick, the proof is `kubectl auth can-i create pods --subresource=exec` (the plain `pods/exec` form gives a misleading *no*), plus `no` for delete and for Secrets.
 9. **Allowlist the internet, do not open it.** The `internet` toolset can fetch only the hosts I listed, with no extra headers. `github.com` is the weak spot, since it cannot be narrowed to the advisories path.
+10. **A GitHub token is a new credential and a new data flow.** Use a fine-grained token with read permissions only, scoped to the repositories you actually ask about, and remember that the MCP server itself is not read-only, so the token is the only barrier. Job logs and pull request text are written by other people and by other agents: treat them as untrusted, like events and logs. GitHub masks the secrets it knows about, but anything else a job prints goes to the LLM provider.
+11. **Whatever Holmes puts in a chart block is drawn, not executed.** The bridge parses the JSON, bounds the number of series and points, and draws pixels. It never evaluates anything the model wrote, and it never fetches a URL from it.
 
 ## Conclusion
 
@@ -574,6 +763,8 @@ A few honest points about what is still missing.
 **It will not catch a dead node.** Holmes runs inside the cluster it is watching. If izanagi goes down, so does the agent. For that I still need an external heartbeat.
 
 **The model is a moving target.** Behaviour depends on a model alias I do not control, and I have no regression suite for prompts. Today my test is "did the previous false positive come back?".
+
+**It reads why a pipeline failed, it does not fix it.** With read-only tokens Holmes can explain a red run and name the pull request behind it, but it cannot re-run a job, comment on a PR or push a fix. That is on purpose. The day I give it write access, the token and the prompt injection risk from job logs become the main thing to design around.
 
 **The disk was the first thing it nagged me about.** I grew it by 10 GB the same day (root filesystem from 78% to 57% used). The assistant did not do it: it only had read-only access, and that is the point.
 
