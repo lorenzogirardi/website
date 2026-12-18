@@ -1,4 +1,8 @@
-<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>All Posts - Lorenzo's Blog</title><link>https://www.k8s.it/posts/</link><description>All Posts | Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Thu, 17 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/posts/" rel="self" type="application/rss+xml"/><item><title>Orange Pi 6 Plus: 45 TOPS I never got, a 56 euro board that runs a 35B model</title><link>https://www.k8s.it/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/</link><pubDate>Thu, 17 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/</guid><description><![CDATA[<div class="featured-image">
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>All Posts - Lorenzo's Blog</title><link>https://www.k8s.it/posts/</link><description>All Posts | Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Fri, 18 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/posts/" rel="self" type="application/rss+xml"/><item><title>Replacing LiteLLM and Langfuse with a Single Bifrost Pod</title><link>https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/</link><pubDate>Fri, 18 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/</guid><description><![CDATA[<div class="featured-image">
+                <img src="/images/replacing-litellm-and-langfuse-with-bifrost/featured.jpg" referrerpolicy="no-referrer">
+            </div><p>Here we are.</p>
+<p>Another gateway, another migration. This time it is the LLM gateway in my Milano lab, the one that sits between my clients and a small ARM box that runs Qwen on the CPU. It was <strong>LiteLLM</strong>, with <strong>PostgreSQL</strong>, <strong>Redis</strong> and a whole <strong>Langfuse</strong> stack next to it. Now it is one <strong>Bifrost</strong> pod with a SQLite file on a 1 Gi volume.</p>
+<p>I did not do this because LiteLLM is bad. I did it because I looked at what I was actually using, and it was not much.</p>]]></description></item><item><title>Orange Pi 6 Plus: 45 TOPS I never got, a 56 euro board that runs a 35B model</title><link>https://www.k8s.it/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/</link><pubDate>Thu, 17 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/</guid><description><![CDATA[<div class="featured-image">
                 <img src="/images/orange-pi-6-plus-45-tops-armbian-llama-cpp/featured.jpg" referrerpolicy="no-referrer">
             </div><h3 id="table-of-contents">Table of Contents</h3>
 <ul>
@@ -259,25 +263,4 @@
 </ul>
 <p>Here we are. In Italy, and we all know how it goes: it works today, tomorrow who knows.</p>
 <h2 id="why-a-fallback-at-all">Why a Fallback at All</h2>
-<p>I live in the countryside outside town, more farmland than periphery really, so I already count myself lucky to have FTTC at all. Mine is saturated and picks up crosstalk (diafonia) from neighboring pairs, which means the sync rate wanders and, every so often, the line just drops for hours.</p>]]></description></item><item><title>Your CI Pipeline Speaks Too Many Languages. Here's the Translator.</title><link>https://www.k8s.it/posts/your-ci-pipeline-speaks-too-many-languages-heres-the-translator/</link><pubDate>Fri, 18 Sep 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/your-ci-pipeline-speaks-too-many-languages-heres-the-translator/</guid><description><![CDATA[<div class="featured-image">
-                <img src="/images/your-ci-pipeline-speaks-too-many-languages-heres-the-translator/featured.jpg" referrerpolicy="no-referrer">
-            </div><h3 id="table-of-contents">Table of Contents</h3>
-<ul>
-<li>The Problem</li>
-<li>Naaa&hellip; the alternatives</li>
-<li>The Pipeline</li>
-<li>The ai-analysis Job, Commented</li>
-<li>Downloading Results, Bundling the Source</li>
-<li>The Empty Report</li>
-<li>Downloading Artifacts, Watching the Run</li>
-<li>The AI Scripts</li>
-<li>The Report That Caught the Bug</li>
-<li>The Full Results, as an Example</li>
-<li>The Numbers</li>
-<li>Security Considerations</li>
-<li>Monitoring and Observability</li>
-<li>Conclusion</li>
-<li>Reflections</li>
-</ul>
-<p>Here we are.</p>
-<p>My debug/test API, <code>pytbak</code>, runs a proper CI: unit tests, linting, a Docker build, Trivy scanning, Checkov, a Kubernetes syntax check. Nothing exotic, just the usual pile of gates everyone bolts onto a pipeline these days. And every single one of them talks a different language. Trivy prints CVE tables. Checkov spits out a SARIF file and rule ids that mean nothing unless you&rsquo;ve memorized them. <code>kubectl describe</code> gives you a wall of Kubernetes internals. pytest just wants you to count green dots. Each of these is perfectly readable, as long as you already speak that tool. Stack them all in one Actions log and you basically get a bunch of people talking over each other, none of them talking to you, unless you already know exactly where in the wall of text to look.</p>]]></description></item></channel></rss>
+<p>I live in the countryside outside town, more farmland than periphery really, so I already count myself lucky to have FTTC at all. Mine is saturated and picks up crosstalk (diafonia) from neighboring pairs, which means the sync rate wanders and, every so often, the line just drops for hours.</p>]]></description></item></channel></rss>

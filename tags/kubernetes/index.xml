@@ -1,4 +1,8 @@
-<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Kubernetes - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/kubernetes/</link><description>Kubernetes - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Fri, 27 Nov 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/kubernetes/" rel="self" type="application/rss+xml"/><item><title>Who Is My Pod Talking To? Per-Peer Network Visibility with a Sidecar</title><link>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</guid><description><![CDATA[<div class="featured-image">
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Kubernetes - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/kubernetes/</link><description>Kubernetes - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Fri, 18 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/kubernetes/" rel="self" type="application/rss+xml"/><item><title>Replacing LiteLLM and Langfuse with a Single Bifrost Pod</title><link>https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/</link><pubDate>Fri, 18 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/</guid><description><![CDATA[<div class="featured-image">
+                <img src="/images/replacing-litellm-and-langfuse-with-bifrost/featured.jpg" referrerpolicy="no-referrer">
+            </div><p>Here we are.</p>
+<p>Another gateway, another migration. This time it is the LLM gateway in my Milano lab, the one that sits between my clients and a small ARM box that runs Qwen on the CPU. It was <strong>LiteLLM</strong>, with <strong>PostgreSQL</strong>, <strong>Redis</strong> and a whole <strong>Langfuse</strong> stack next to it. Now it is one <strong>Bifrost</strong> pod with a SQLite file on a 1 Gi volume.</p>
+<p>I did not do this because LiteLLM is bad. I did it because I looked at what I was actually using, and it was not much.</p>]]></description></item><item><title>Who Is My Pod Talking To? Per-Peer Network Visibility with a Sidecar</title><link>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</guid><description><![CDATA[<div class="featured-image">
                 <img src="/images/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/featured.png" referrerpolicy="no-referrer">
             </div><h3 id="table-of-contents">Table of Contents</h3>
 <ul>
@@ -240,72 +244,4 @@
 <li><strong>imgproxy</strong> — A fast and secure image processing service that resizes and optimizes images on-the-fly</li>
 <li><strong>Cloudflare</strong> — Providing CDN capabilities through Cloudflare Tunnel</li>
 </ol>
-<p></p>]]></description></item><item><title>HPA vs Rate-limit</title><link>https://www.k8s.it/posts/hpa-vs-rate-limit/</link><pubDate>Tue, 14 Feb 2023 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/hpa-vs-rate-limit/</guid><description><![CDATA[<div class="featured-image">
-                <img src="/images/hpa-vs-rate-limit/Screenshot_2023-02-14_at_20.15.33-removebg-preview-2.png" referrerpolicy="no-referrer">
-            </div><h2 id="intro">INTRO</h2>
-<p>Strange&hellip; we are using HPA to increase availability and introducing rate limiting to reduce it?</p>
-<p>Well, let&rsquo;s create the context.</p>
-<p>This analysis is based on specific assumptions:</p>
-<ul>
-<li>Cloud environment</li>
-<li>Dynamic infrastructure</li>
-<li>Minimum resources available</li>
-</ul>
-<h3 id="hpa">HPA</h3>
-<p>In Kubernetes, a <em>HorizontalPodAutoscaler</em> automatically updates a workload resource (Deployment, StatefulSet) to match demand.</p>
-<h4 id="patterns">Patterns</h4>
-<table>
-	<thead>
-			<tr>
-					<th>Type</th>
-					<th>Behaviour</th>
-			</tr>
-	</thead>
-	<tbody>
-			<tr>
-					<td>Slow and temporary</td>
-					<td>Daily fluctuations, peaking during the day and troughing at night</td>
-			</tr>
-			<tr>
-					<td>Rapid and temporary</td>
-					<td>Short bursts from poorly-behaved downstream services</td>
-			</tr>
-			<tr>
-					<td>Slow and persistent</td>
-					<td>Request volume slowly increases as the product sees adoption</td>
-			</tr>
-			<tr>
-					<td>Rapid and persistent</td>
-					<td>Abrupt shift from low to high volumes — e.g. called by batch jobs</td>
-			</tr>
-	</tbody>
-</table>
-<h4 id="ideal-practice">Ideal Practice</h4>
-<table>
-	<thead>
-			<tr>
-					<th>Type</th>
-					<th>Ideal Practice</th>
-			</tr>
-	</thead>
-	<tbody>
-			<tr>
-					<td>Slow and temporary</td>
-					<td>HPA should add and remove pods as necessary</td>
-			</tr>
-			<tr>
-					<td>Rapid and temporary</td>
-					<td>HPA should NOT modify pod count — leave headroom for brief spikes</td>
-			</tr>
-			<tr>
-					<td>Slow and persistent</td>
-					<td>HPA should add and remove pods as necessary</td>
-			</tr>
-			<tr>
-					<td>Rapid and persistent</td>
-					<td>Leave headroom; HPA adds pods quickly to restore target utilization</td>
-			</tr>
-	</tbody>
-</table>
-<h3 id="rate-limit">Rate Limit</h3>
-<p>A rate limit is the number of API calls an app or user can make within a given time period. If this limit is exceeded — or if CPU or time limits are exceeded — the app may be throttled. Throttled requests fail.</p>]]></description></item></channel></rss>
+<p></p>]]></description></item></channel></rss>

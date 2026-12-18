@@ -6,6 +6,7 @@ This file follows the llms.txt convention (https://llmstxt.org). Each post is al
 
 ## Posts
 
+- [Replacing LiteLLM and Langfuse with a Single Bifrost Pod](https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/): Replacing LiteLLM, PostgreSQL, Redis and Langfuse with one Bifrost LLM gateway pod on k3s, and what broke: a hung llama-server, a silent model, my own outage.
 - [Orange Pi 6 Plus: 45 TOPS I never got, a 56 euro board that runs a 35B model](https://www.k8s.it/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/): Orange Pi 6 Plus (CIX P1) LLM benchmarks: why the 45 TOPS NPU is unusable, Armbian install, llama.cpp and ik_llama.cpp on CPU, Qwen 35B MoE at 12 tok/s.
 - [Who Is My Pod Talking To? Per-Peer Network Visibility with a Sidecar](https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/): How a tiny sidecar turns raw pod traffic into a per-peer view with real FQDNs, and why knowing who your pod talks to is worth more than knowing how much.
 - [Patch Once, Rebuild Everywhere: A Distroless Base Image Pipeline](https://www.k8s.it/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/): How I replaced a Debian base image with distroless layers that rebuild themselves, pin every runtime version in one file, and cut pytbak from 444 vulnerabilities to 82, with Trivy as the gate.

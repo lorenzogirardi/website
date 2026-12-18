@@ -1,4 +1,8 @@
-<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Monitoring - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/monitoring/</link><description>Monitoring - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Fri, 27 Nov 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/monitoring/" rel="self" type="application/rss+xml"/><item><title>Who Is My Pod Talking To? Per-Peer Network Visibility with a Sidecar</title><link>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</guid><description><![CDATA[<div class="featured-image">
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Monitoring - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/monitoring/</link><description>Monitoring - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Fri, 18 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/monitoring/" rel="self" type="application/rss+xml"/><item><title>Replacing LiteLLM and Langfuse with a Single Bifrost Pod</title><link>https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/</link><pubDate>Fri, 18 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/</guid><description><![CDATA[<div class="featured-image">
+                <img src="/images/replacing-litellm-and-langfuse-with-bifrost/featured.jpg" referrerpolicy="no-referrer">
+            </div><p>Here we are.</p>
+<p>Another gateway, another migration. This time it is the LLM gateway in my Milano lab, the one that sits between my clients and a small ARM box that runs Qwen on the CPU. It was <strong>LiteLLM</strong>, with <strong>PostgreSQL</strong>, <strong>Redis</strong> and a whole <strong>Langfuse</strong> stack next to it. Now it is one <strong>Bifrost</strong> pod with a SQLite file on a 1 Gi volume.</p>
+<p>I did not do this because LiteLLM is bad. I did it because I looked at what I was actually using, and it was not much.</p>]]></description></item><item><title>Who Is My Pod Talking To? Per-Peer Network Visibility with a Sidecar</title><link>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</guid><description><![CDATA[<div class="featured-image">
                 <img src="/images/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/featured.png" referrerpolicy="no-referrer">
             </div><h3 id="table-of-contents">Table of Contents</h3>
 <ul>
@@ -233,17 +237,4 @@
 <p>This is not about network issues:</p>
 <p></p>
 <p>It&rsquo;s about understanding <em>where</em> bandwidth is actually going.</p>
-<p>You&rsquo;re probably used to seeing something like this for your VMs:</p>]]></description></item><item><title>Ambient Sensor for Mere Mortal</title><link>https://www.k8s.it/posts/ambient-sensor-for-mere-mortal/</link><pubDate>Sun, 24 Jan 2021 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/ambient-sensor-for-mere-mortal/</guid><description><![CDATA[<div class="featured-image">
-                <img src="/images/ambient-sensor-for-mere-mortal/Screenshot-2021-01-24-at-21.39.16.jpg" referrerpolicy="no-referrer">
-            </div><p></p>
-<p>In the home automation era, I wanted to understand how simple thermal sensors actually work — not just buy a commercial solution and plug it in, but build the whole thing from scratch. Here&rsquo;s what I put together.</p>
-<h2 id="what-we-need">What We Need</h2>
-<ul>
-<li>ESP8266</li>
-<li>DHT22</li>
-<li>USB power supply</li>
-<li>InfluxDB</li>
-<li>Grafana</li>
-</ul>
-<h2 id="hardware">Hardware</h2>
-<p>I initially considered Arduino but followed a colleague&rsquo;s suggestion to use NodeMCU instead. NodeMCU is an open source platform developed for IoT where you can compile firmware with the sensors you need. Its primary advantage is Lua support, which is significantly simpler than Arduino&rsquo;s C implementation for this kind of work.</p>]]></description></item></channel></rss>
+<p>You&rsquo;re probably used to seeing something like this for your VMs:</p>]]></description></item></channel></rss>
