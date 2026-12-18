@@ -187,14 +187,14 @@ The trade-off is quality on hard problems. It is a flag, so it can come back.
 
 ## The Dashboard
 
-If it is not on a dashboard, it does not exist. Bifrost exposes `bifrost_*` metrics on `/metrics`, and the scraper takes them every 60 seconds. I built a dashboard with 26 panels following my own monitoring standard, one fixed layout for every dashboard I make:
+If it is not on a dashboard, it does not exist. Bifrost exposes `bifrost_*` metrics on `/metrics`, and the scraper takes them every 60 seconds. I built a dashboard with 21 panels following my own monitoring standard, one fixed layout for every dashboard I make:
 
 | Row | What it answers |
 |---|---|
-| SUMMARY | is it up, is it fresh, how many requests, error rate |
-| SYSTEM | the pod: CPU, memory, restarts, volume |
-| APPLICATION | latency, status codes, upstream errors |
-| BUSINESS | tokens and requests per key |
+| SUMMARY | is it up, restarts, chat requests, latency, in flight, output tokens, data age |
+| APPLICATION | requests, errors by type, latency, tokens per second, gateway overhead, HTTP status |
+| SYSTEM | the gateway pod: CPU and memory against their limits |
+| BUSINESS | does the user get an answer: chat success, completions per hour, output tokens per key |
 
 Every panel has a description in the form `PURPOSE | ALERT | RUNBOOK`, and there is a *data freshness* tile at the top, because the worst dashboard is the one that is quietly empty.
 
