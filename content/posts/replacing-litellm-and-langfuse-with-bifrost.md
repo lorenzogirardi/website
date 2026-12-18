@@ -214,6 +214,10 @@ If it is not on a dashboard, it does not exist. Bifrost exposes `bifrost_*` metr
 
 Every panel has a description in the form `PURPOSE | ALERT | RUNBOOK`, and there is a *data freshness* tile at the top, because the worst dashboard is the one that is quietly empty.
 
+![Grafana dashboard for the Bifrost gateway: requests, errors by type, chat latency p50/p95/p99, tokens per second, pod CPU and memory, chat success rate.](/images/replacing-litellm-and-langfuse-with-bifrost/grafana-dashboard.jpg)
+
+A few hours of testing on one screen: 95% chat success over 24 hours, and a gateway pod that stays well under its 512 MiB limit (235 MiB at peak).
+
 The UI gives the rest, and it is the reason I wanted a gateway in the first place: request logs with latency, tokens and status, filterable by key, model and time. No Langfuse, no prompt storage. Thirty days of SQLite, and that is all.
 
 ## Security Considerations
