@@ -1,21 +1,21 @@
 ---
-title: Replacing LiteLLM and Langfuse with Bifrost
-date: 2026-11-29
-draft: true
-description: "How I replaced LiteLLM, PostgreSQL, Redis and Langfuse with a
-  single Bifrost pod on k3s, kept only UI, keys, metrics and the LLM backend,
-  and what went wrong on the way: a hung llama-server, a reasoning model that
-  never answered, and a two-minute outage I caused myself "
+title: "Replacing LiteLLM and Langfuse with a Single Bifrost Pod"
+date: 2026-12-18
+draft: false
+description: "Replacing LiteLLM, PostgreSQL, Redis and Langfuse with one Bifrost LLM gateway pod on k3s, and what broke: a hung llama-server, a silent model, my own outage."
 tags:
-  - Kubernetes
-  - Ai
+  - kubernetes
+  - ai
   - llm
-  - Homelab
-  - Monitoring
-  - Gateway
+  - llm gateway
+  - homelab
+  - monitoring
+  - observability
+  - rate-limiting
+  - performance
+  - self-hosted
+featuredImage: /images/replacing-litellm-and-langfuse-with-bifrost/featured.jpg
 ---
-```markdown
-![Bifrost LLM Logs: 42 requests, 2.53k tokens, p95 around 91 s, a success rate that tells the story of a bad afternoon.](/images/bifrost-llm-gateway/featured.png)
 
 Here we are.
 
@@ -48,7 +48,7 @@ Four things to patch, back up and monitor, for a box that answers one request ev
 
 And what did I really use? A UI to see what is going on. Virtual keys, so that a client has a key I can revoke. Metrics, so that Grafana can draw something. And the LLM backend. That is the list. **Traces and cache were not on it.** I was not reading the prompts, and a cache on a 7 tok/s CPU box with unique prompts is decoration.
 
-## Naaa… the alternatives
+## LiteLLM alternatives: why Bifrost
 
 The first option was the lazy one: keep LiteLLM, switch off Langfuse. But LiteLLM needs PostgreSQL for the virtual keys and the UI, so the Postgres stays. One out of four gone. Naaa.
 
@@ -56,7 +56,7 @@ The second one: write a 200-line proxy that checks a bearer token and forwards. 
 
 The third one is [Bifrost](https://github.com/maximhq/bifrost): a single Go binary, OpenAI-compatible, with virtual keys, rate limits, a UI, a native `/metrics` endpoint and SQLite for its state. Naaaa on the first two. Enter the third.
 
-## What I Kept, What I Dropped
+## LiteLLM to Bifrost: what I kept, what I dropped
 
 Before touching anything I wrote a parity table. This is the part I would repeat on any migration.
 
@@ -73,16 +73,16 @@ Before touching anything I wrote a parity table. This is the part I would repeat
 
 The last row is the uncomfortable one. LiteLLM silently injected a 512-token cap. Bifrost does not. On a 2-slot, 7 tok/s backend that matters, and I will come back to it.
 
-## The Architecture
+## Bifrost on k3s: the architecture
 
-```mermaid
+{{< mermaid >}}
 flowchart LR
-    C[Client<br/>Bearer sk-bf-...] -->|HTTP /v1/chat/completions| T[Traefik<br/>stargate-mi host]
-    T --> B[Bifrost pod<br/>SQLite on 1Gi PVC]
-    B -->|OpenAI API, timeout 600 s| E[einstein<br/>llama-server :8080]
-    VM[VictoriaMetrics] -->|scrape /metrics 60 s| B
+    C[Client, Bearer sk-bf] -->|HTTP /v1/chat/completions| T[Traefik]
+    T --> B[Bifrost pod, SQLite on 1Gi PVC]
+    B -->|OpenAI API, timeout 600 s| E[einstein, llama-server :8080]
+    VM[VictoriaMetrics] -->|scrape /metrics every 60 s| B
     G[Grafana] --> VM
-```
+{{< /mermaid >}}
 
 Everything lives in one namespace, `stargate`: a ConfigMap, a Secret, a PVC and a Deployment.
 
@@ -162,7 +162,9 @@ So not a load problem. A real hang, in the flash-attention kernel of `ik_llama.c
 
 It is a known bug (ik_llama.cpp issue #1149), fixed upstream weeks after my build. That raised the obvious question: update the fork, or move to upstream `llama.cpp`?
 
-The screenshot at the top of this post is the dashboard of that afternoon: 42 requests, **45% success**, p95 around 91 seconds. The red bars are not Bifrost. They are einstein, restarting.
+This is the Bifrost LLM Logs view of that afternoon: 42 requests, **45% success**, p95 around 91 seconds. The red bars are not Bifrost. They are einstein, restarting.
+
+![Bifrost LLM Logs: 42 requests, 2.53k tokens, p95 around 91 s, a success rate that tells the story of a bad afternoon.](/images/replacing-litellm-and-langfuse-with-bifrost/featured.jpg)
 
 ### ik_llama.cpp or llama.cpp?
 
@@ -190,7 +192,7 @@ I switched the unit to the new binary and `einstein` went down for about two min
 
 Last one. With the new runtime I sent a simple request: write an iterative Fibonacci in Python, `max_tokens: 600`. The response had `content: null`.
 
-Qwen3.5 is a reasoning model. With ik_llama.cpp the reasoning came inline and `/no_think` worked. Upstream llama.cpp **ignores `/no_think`** and puts the reasoning in `reasoning_content`, leaving `content` empty until it finishes. The model spent all 600 tokens thinking about Fibonacci. Without a limit it was still thinking after 1800 tokens, more than four minutes, and the gateway would have cut the request at its 300 s timeout.
+Qwen3.5 is a reasoning model. With ik_llama.cpp the reasoning came inline and `/no_think` worked. Upstream llama.cpp **ignores `/no_think`** and puts the reasoning in `reasoning_content`, leaving `content` empty until it finishes. The model spent all 600 tokens thinking about Fibonacci. Without a limit it was still thinking after 1800 tokens, more than four minutes, and the gateway would have cut the request at its old 300 s timeout.
 
 Two changes:
 
@@ -247,5 +249,14 @@ This is not finished, and I would rather say so.
 
 Still, the pattern is the right one: fewer things in the stack, one place to look, and a watchdog you do not remove just because you misread the log.
 
-```
+## FAQ
 
+**Can Bifrost replace LiteLLM?** For virtual keys, rate limits, a UI, metrics and one OpenAI-compatible backend, yes. It does not inject a default `max_tokens`, and I found no equivalent setting.
+
+**Does Bifrost need PostgreSQL or Redis?** Not in my setup: config and logs live in two SQLite files on a 1 Gi volume, with `Recreate` as deployment strategy.
+
+**Can Bifrost route to a llama.cpp server on a private IP?** Yes, with a custom provider (`base_provider_type: openai`) and `allow_private_network: true`.
+
+**What do you lose without Langfuse?** Prompt and answer traces. The Bifrost UI still keeps 30 days of request logs with latency, tokens and status.
+
+If you want the inference side of this story (the board, Armbian, llama.cpp benchmarks), read [Orange Pi 6 Plus: 45 TOPS I never got](/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/).
