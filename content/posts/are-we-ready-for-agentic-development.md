@@ -67,14 +67,13 @@ In this picture people stop being the step in the middle. They write the intent 
 
 ### Everything I built so far, put together
 
-I did not start from zero. Over the last months I wrote about one piece at a time: an agent here, a pipeline there, a gateway, a board that runs a model. This post puts them on the same table, because only together do they answer the question.
+I did not start from zero. Over the last months I wrote about one piece at a time: an agent here, a pipeline there, a cost report. This post puts them on the same table, because only together do they answer the question.
 
 {{< mermaid >}}
 flowchart LR
     W[Why it matters] --> V[The vision]
     B[Agents that build and review] --> V
     O[Agents that run IT] --> V
-    P[The platform under the agents] --> V
     C[What it costs] --> V
     V --> Q[Are we ready?]
 {{< /mermaid >}}
@@ -92,10 +91,6 @@ flowchart LR
 | **Agents that run IT** | [Active Documentation](/posts/active-documentation-multi-site-homelab-ai-reads-docs-not-code/) | a multi-site homelab operated from its docs |
 |  | [Patch Once, Rebuild Everywhere](/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/) | base images that patch themselves |
 |  | [Who Is Your AI Agent Acting For?](/posts/who-is-your-ai-agent-acting-for-rfc-8693-on-behalf-of-delegation/) | identity and delegation for agents |
-| **The platform under the agents** | [Stargate LLM Gateway](/posts/stargate-llm-gateway/) | one door to the models |
-|  | [Replacing LiteLLM and Langfuse with Bifrost](/posts/replacing-litellm-and-langfuse-with-bifrost/) | the same door, much smaller |
-|  | [Running a Local LLM on AMD Radeon 780M](/posts/running-a-local-llm-on-amd-radeon-780m-gfx1103-rocm-and-the-gpu-that-wasnt-supposed-to-work/) | models on a mini PC |
-|  | [Orange Pi 6 Plus](/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/) | models on a 56 euro board |
 | **What it costs** | [What AI Actually Costs](/posts/what-ai-actually-costs-27-sessions-of-real-data/) | 27 sessions of billing data |
 |  | [Claude Code Talking Like a Caveman](/posts/i-made-claude-code-talk-like-a-caveman-for-61-days-then-did-the-math/) | saving tokens, measured |
 
