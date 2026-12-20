@@ -26,11 +26,13 @@ tags:
   * What the history says
   * Release: we stopped reading the code
   * The app is half of it: the infrastructure
+    * Working from the laptop
+    * Asana: the backlog that both can edit
   * The next environment: nightly
-    * One request, mixed versions
-    * A night, hour by hour
+    * Step 1: nightly AI environment on a stable base
+    * Step 2: mirror production into nightly
+    * Step 3: canary in production
     * Gates, and six ways a run can lie
-    * Where the traffic comes from
   * Quality metrics
     * The five layers
     * A scorecard that decides
@@ -361,6 +363,16 @@ sequenceDiagram
     O->>P: alert when unhealthy or out of sync
 {{< /mermaid >}}
 
+This is what Argo CD shows for the app: everything that runs, including the autoscaler, the network policy and the route, comes from git.
+
+![Argo CD application tree for pytbak, healthy and synced to main](/images/are-we-ready-for-agentic-development/argocd-application-tree.jpg)
+
+The last sync in that picture is the `ddtrace` bump of example 2. And the release path is monitored like any other service:
+
+![Grafana dashboard of Argo CD with sync status, health and sync operations over twelve days](/images/are-we-ready-for-agentic-development/grafana-argocd-dashboard.jpg)
+
+One application, synced and healthy for the whole period, every spike in "sync operations" being a release that nobody typed.
+
 ## The app is half of it: the infrastructure
 
 An app that evolves by itself is not useful if the platform under it lives in somebody's head. If agents have to help change the platform too, the platform must be **readable**.
@@ -398,7 +410,7 @@ flowchart LR
 | New component | decision record, project, reference, runbook for the next time |
 | Topology | explanation (flows) and reference updated in the same commit |
 | Daily operation | runbook |
-| Open work | one backlog file in git, synced with an Asana board |
+| Open work | a task in the backlog, see below |
 
 Three rules keep it true: one fact lives in one place, documentation changes in the same commit as the infrastructure, and a generated map indexes everything so an agent reads only what it needs.
 
@@ -418,24 +430,137 @@ The boundary is explicit too: agents merge **application** code without me. They
 
 The longer story is in [Active Documentation](/posts/active-documentation-multi-site-homelab-ai-reads-docs-not-code/), and the base images that keep rebuilding under the app are in [Patch Once, Rebuild Everywhere](/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/).
 
+### Working from the laptop
+
+The pipeline handles the application. The infrastructure is operated differently: I sit at the laptop, open Claude Code inside the repository and say what I want. "Move the log shipper to Alloy", "why is this host unreachable", "upgrade the network plugin".
+
+{{< mermaid >}}
+sequenceDiagram
+    participant Me
+    participant CC as Claude Code
+    participant R as Infra repo
+    participant H as Hosts and clusters
+    participant A as Asana
+    Me->>CC: what I want to change
+    CC->>R: read the rules, the map, the few files needed
+    CC->>H: look at the live system first
+    CC->>Me: plan, verify and rollback
+    Me->>CC: go
+    CC->>H: apply, one step at a time
+    CC->>R: update docs in the same commit
+    CC->>A: close or open tasks
+    R->>R: CI checks the map and scans for secrets
+{{< /mermaid >}}
+
+What the laptop gives to the agent, and what it keeps:
+
+| Piece | What it does |
+|---|---|
+| `CLAUDE.md` in the repo | the contract: role, style, where each new document goes, how to close work |
+| `MAP.md` | the index, so it reads three files and not three hundred |
+| `kubectl`, `helm`, `gh`, `curl` | the same tools I would use |
+| An [SSH MCP server](https://github.com/haxorthematrix/claude-remote-agent) | commands on remote hosts, with a confirmation level per host and blocked commands |
+| Command audit on the hosts | a second record that does not trust the agent's own log |
+| Pre-approved command list | routine reads run, the rest asks |
+
+The result is a repository with a readable history. Of its 300 commits, 289 carry Claude as co-author. Each message says what changed **and how it was verified**.
+
+![Commit history of the infrastructure repository with descriptive, verified changes](/images/are-we-ready-for-agentic-development/infrastructure-commits.jpg)
+
+The red cross in that list is part of the method: a check failed, it is visible, and the next commit deals with it.
+
+### Asana: the backlog that both can edit
+
+Documentation says how things are. It is a bad place for what still has to be done: a TODO buried in a host file is never read again. So open work has its own place, and it has to work for two different readers. I want a board. The agent wants a file.
+
+{{< mermaid >}}
+flowchart LR
+    ME[Me in the browser] --> B[Asana board]
+    AG[Claude Code on the laptop] --> F[tasks.json in git]
+    B <--> S[Sync script - three way merge]
+    F <--> S
+    S -->|both changed| C[Conflict - nothing written]
+{{< /mermaid >}}
+
+How we use it:
+
+- **Two-way, field by field.** Changed only in git, it is pushed. Changed only in Asana, it is pulled and committed. Changed on both sides, it stops and asks.
+- **Plan before apply.** The script first shows what it would do, then does it.
+- **Born with the document.** A new risk or TODO found while working becomes a task in the same commit, with priority, risk, site and a link to the document.
+- **Closed with evidence.** The agent marks it done, the note starts with the closing date and says what was verified, and the task is assigned to the agent's own user.
+- **Columns that mean something**: backlog, ready, doing, blocked, done.
+
+![Asana timeline of the infrastructure project, with one ready task, one blocked and many done](/images/are-we-ready-for-agentic-development/asana-timeline.jpg)
+
+The timeline is also the memory of a day: most of that column of cards on the 7th of December is the Argo CD introduction, from the decision to the dashboard.
+
+![Asana dashboard with 78 tasks, 64 completed, 14 open and none overdue](/images/are-we-ready-for-agentic-development/asana-dashboard.jpg)
+
+78 tasks, 64 done, 14 open, none overdue. The interesting curve is the last one: the total grows while the work gets done, because working on a system is how you discover what is wrong with it. An agent that only closes tasks and never opens one is not looking.
+
 ## The next environment: nightly
 
 An ephemeral cluster proves the change runs. It does not prove the **product** still behaves, with real services upstream and downstream. When a bad release costs money, that is the missing step, and it is the most important piece of this whole vision.
 
-A **nightly** environment is where AI-built versions are deployed continuously next to stable ones and judged on metrics. I worked through the design for a multi-stage system, stages A to F, each calling the next.
-
-### One request, mixed versions
-
-Nightly is an **overlay**, not a copy. It hosts only the stages that changed. A request walks the stable, production-like environment and jumps to the new version only where one exists.
+There are three ways to put AI-built code in front of something that looks like reality. They are not alternatives. They are **three steps**, in this order.
 
 {{< mermaid >}}
 flowchart LR
-    R[Request] --> A[A stable] --> B2[B new] --> C[C stable] --> D2[D new] --> E[E stable] --> F[F stable]
-    B1[B stable] -.not used.- B2
-    D1[D stable] -.not used.- D2
+    S1[Step 1 - nightly AI env on a stable non production base] --> S2[Step 2 - same env fed by a mirror of production traffic]
+    S2 --> S3[Step 3 - canary in production with a small share of users]
 {{< /mermaid >}}
 
-Something outside the services must decide, at every hop, which version to call. Three levers can do it:
+| | Step 1: nightly plus stable | Step 2: mirror | Step 3: production canary |
+|---|---|---|---|
+| Where the new code runs | nightly, not production | nightly, not production | **production** |
+| Traffic | generated and replayed | copy of real read requests | real users |
+| Risk for users | none | none, the answer is thrown away | real, limited by the share |
+| What it proves | it works with its neighbours | it behaves on real inputs | **the product still works** |
+| What it cannot prove | realism | business effect | nothing about writes it must not touch |
+
+### Step 1: a nightly AI environment on a stable base
+
+Two environments, side by side, and production is not one of them. **Stable** is a non-production copy of the whole chain that nobody experiments on. **Nightly** is where agents deploy. Nightly is an overlay, not a copy: it hosts only the stages that changed and borrows everything else from stable.
+
+{{< mermaid >}}
+flowchart TD
+    subgraph NIGHTLY[Nightly AI environment]
+        B2[B new]
+        D2[D new]
+    end
+    subgraph STABLE[Stable environment - non production]
+        A[A] 
+        C[C]
+        E[E]
+        DB[(Test data)]
+    end
+    T[Test traffic] --> A
+    A --> B2
+    B2 --> C
+    C --> D2
+    D2 --> E
+    E --> DB
+    PROD[Production - not involved]
+{{< /mermaid >}}
+
+The same request, sent twice, gives the comparison: once through the stable chain only, once through the new stages.
+
+{{< mermaid >}}
+sequenceDiagram
+    participant T as Tester agent
+    participant G as Gateway
+    participant S as Stable stages
+    participant N as New stages
+    T->>G: request
+    G->>S: baseline path
+    S-->>T: answer 1
+    T->>G: same request, override B and D
+    G->>N: B new and D new, the rest stable
+    N-->>T: answer 2
+    T->>T: diff, latency, errors, traces
+{{< /mermaid >}}
+
+Something outside the services must decide, at every hop, which version to call:
 
 | Lever | Decides per | Good for | Cost |
 |---|---|---|---|
@@ -443,11 +568,11 @@ Something outside the services must decide, at every hop, which version to call.
 | Request header at the internal gateway | request | many combinations in one run | every service must forward it |
 | Feature flag | user, tenant, percent | canary and kill switch | code must branch |
 
-One rule: one source of truth per hop. Mix them and nobody can say where a request went.
+One source of truth per hop, or nobody can say where a request went. I would start with a long-lived nightly namespace reset every night by Argo CD, and move to one ephemeral environment per run later.
 
-For the environment itself I would start with a long-lived namespace reset every night by Argo CD, and move to one ephemeral environment per run later. The first is simple to debug, the second is clean and parallel.
+Traffic at this step is **produced**: scenarios written by the tester agent, a load generator, a golden set of inputs with approved outputs.
 
-### A night, hour by hour
+#### A night, hour by hour
 
 {{< mermaid >}}
 gantt
@@ -476,6 +601,96 @@ flowchart LR
 
 A stage that stays red is removed from the path, so one bad change never blocks the others. Every run has a hard budget in tokens, compute and time.
 
+
+### Step 2: mirror production into nightly
+
+Generated traffic only finds what somebody imagined. The next step keeps the same two environments and changes the source of the requests: a **sampled copy of production reads**. Production answers the user as always. The copy goes to nightly and its answer never reaches anybody.
+
+{{< mermaid >}}
+flowchart TD
+    U[User] --> P[Production]
+    P --> U
+    P -.sampled copy, reads only.-> SAN[Sanitise inside production]
+    SAN --> RP[Replayer]
+    RP --> BASE[Stable chain]
+    RP --> NEW[Nightly chain with new stages]
+    BASE --> DIFF[Paired diff and metrics]
+    NEW --> DIFF
+    DIFF --> SC[Scorecard]
+{{< /mermaid >}}
+
+One detail matters. The new version is **not** compared with what production answered: the data underneath is different, and every difference would be noise. The same copied request goes to stable and to nightly, and those two answers are compared.
+
+{{< mermaid >}}
+sequenceDiagram
+    participant U as User
+    participant P as Production
+    participant R as Recorder
+    participant S as Stable
+    participant N as Nightly
+    U->>P: request
+    P-->>U: answer, unchanged
+    P-)R: copy, fire and forget
+    R->>R: strip identifiers, scan for personal data
+    R->>S: replay
+    R->>N: replay
+    S-->>R: answer 1
+    N-->>R: answer 2
+    R->>R: compare and store the difference
+{{< /mermaid >}}
+
+- **Start with access logs.** Method and path of read requests are enough for a first realistic set, with nothing new on the production path.
+- **Then mirror one read route** at a low rate. Replay at night, amplified if needed, so a failed run can be repeated on the same input.
+- **Never mirror** payments, personal data or anything with a real side effect. Those stay with synthetic scenarios and stubs.
+- **Tag the copies** so they do not pollute analytics, caches and dashboards.
+
+### Step 3: canary in production
+
+The first two steps say the new version behaves. Neither says the **product** still works, because nobody used the answer. Only real users can say that, so the last step is a small share of production.
+
+{{< mermaid >}}
+flowchart TD
+    OK[Green in steps 1 and 2] --> H{Human decision}
+    H -->|go| GW[Production gateway]
+    GW -->|99 percent| V1[Current version]
+    GW -->|1 percent sticky cohort| V2[AI built version]
+    V1 --> M[Compare metrics]
+    V2 --> M
+    M -->|within limits| UP[5, 25, 100 percent]
+    M -->|limit broken| RB[Automatic rollback to 0]
+{{< /mermaid >}}
+{{< mermaid >}}
+sequenceDiagram
+    participant R as Release manager agent
+    participant H as Person
+    participant GW as Gateway
+    participant M as Metrics
+    R->>H: report from nightly and mirror
+    H->>GW: approve 1 percent
+    loop every few minutes
+        M->>GW: compare canary with current
+    end
+    M->>GW: error rate over the limit, weight 0
+    M->>H: rolled back, evidence attached
+{{< /mermaid >}}
+
+The rules are written before the first request:
+
+- a **sticky** cohort, internal users first, so nobody jumps between versions
+- a risk budget in numbers: share of traffic, duration, limits that trigger rollback
+- rollback without a person, on error rate, latency and one business metric
+- only backward-compatible data changes, and no irreversible actions
+
+Where traffic is low, 1% of almost nothing gives no signal. A longer window, a larger internal cohort or a feature flag per tenant work better than a percentage.
+
+How big is the work? My estimate, for a team that already runs Kubernetes and GitOps:
+
+| Step | Content | Effort |
+|---|---|---|
+| 1, skeleton | one new stage next to stable, header routing, one contract test, a cron job | 2 to 3 weeks |
+| 1, complete | all stages, agent roles, replay and diff, scorecard | 6 to 8 weeks |
+| 2 and 3 | mirror, sanitising recorder, progressive canary with rollback | 3 to 4 months in total |
+
 ### Gates, and six ways a run can lie
 
 Cheapest first, and **the builder never grades its own work**.
@@ -503,31 +718,19 @@ A test that passes for the wrong reason is worse than one that fails. These are 
 | The builder edits the tests that judge it | green | protected path, separate identity |
 | The new stage writes to shared data | green, and a real email sent | read-only roles, stubs, default-deny network |
 
-### Where the traffic comes from
-
-Pre-production has little traffic. One percent of almost nothing is nothing, so traffic has to be **produced**.
-
-{{< mermaid >}}
-flowchart LR
-    M[Sampled mirror of production reads] --> S[Sanitise]
-    S --> C[(Recorded corpus)]
-    G[Agent written scenarios] --> RP[Replayer]
-    L[Load generator] --> RP
-    C --> RP
-    RP --> OLD[Stable version]
-    RP --> NEW[New version]
-    OLD --> D[Paired diff]
-    NEW --> D
-{{< /mermaid >}}
-
-- **Start with access logs**: method and path of read requests are enough for a first realistic set.
-- **Then mirror one read route** at a low rate. The response of the copy is thrown away, the user never sees it.
-- **Never mirror** payments, personal data or anything with a real side effect. Cover those with synthetic scenarios and stubs.
-- **Tag mirrored requests** so they do not pollute analytics, caches and dashboards.
-
 ## Quality metrics
 
 This is the heart of it. Without objective indicators the speed cannot be sustained: either you read everything again, and you are back to human speed, or you ship blind.
+
+Each step measures something the previous one cannot:
+
+| Layer | Step 1 | Step 2 | Step 3 |
+|---|---|---|---|
+| Code | yes | | |
+| Behaviour | on generated inputs | on real inputs | |
+| Runtime | indicative | under realistic load | real |
+| Product | no | no | **yes** |
+| Agents | yes | yes | yes |
 
 ### The five layers
 
@@ -592,34 +795,17 @@ So a report should not say "green". It should say "a failure rate above 0.3% is 
 
 ### Promotion is earned
 
-{{< mermaid >}}
-flowchart LR
-    L0[L0 report only] --> L1[L1 automatic PR to qa]
-    L1 --> L2[L2 automatic merge to qa]
-    L2 --> L3[L3 automatic canary to pre production]
-    L3 -.human decision.-> P[Production]
-{{< /mermaid >}}
-
-A stage moves up after a record of clean nights, thirty for example, and moves down at the first escaped defect. Production stays a human decision until the record says otherwise.
-
-In production the canary needs its own rules: a small **sticky** cohort (internal users first), a written risk budget, automatic rollback on error rate, latency and one business metric, and only backward-compatible data changes.
+The three steps are also the ladder of autonomy. A stage climbs after a record of clean nights, thirty for example, and goes back down at the first escaped defect.
 
 {{< mermaid >}}
 flowchart LR
-    N[Nightly - no users] --> Q[qa canary - replay, no users]
-    Q --> S[Pre production - mirrored traffic]
-    S --> PC[Production cohort]
-    PC --> PR[1, 5, 25, 100 percent]
-    PC -->|metric breaks| RB[Automatic rollback]
+    L0[L0 report only] --> L1[L1 automatic PR to stable]
+    L1 --> L2[L2 automatic merge to stable]
+    L2 --> L3[L3 automatic canary start]
+    L3 -.human decision.-> P[Full production]
 {{< /mermaid >}}
 
-How big is the work? My estimate, for a team that already runs Kubernetes and GitOps:
-
-| Step | Content | Effort |
-|---|---|---|
-| Skeleton | one new stage next to the stable one, header routing, one contract test, a cron job | 2 to 3 weeks |
-| Balanced | all stages, agent roles, replay and diff, scorecard, humans merge | 6 to 8 weeks |
-| Full autonomy | ephemeral runs, live mirror, progressive canary | 3 to 4 months |
+I would start at L1. Full production stays a human decision until the record says otherwise.
 
 ## Later: closing the loop
 
