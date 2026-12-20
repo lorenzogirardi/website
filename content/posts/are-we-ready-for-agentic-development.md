@@ -2,7 +2,7 @@
 title: "Are We Ready for Agentic Development?"
 date: 2026-12-20
 draft: true
-description: "Agentic development on a real app: every PR, pipeline run and deploy, the infrastructure around it, the numbers, and what is still missing."
+description: "A vision for agentic development: agents that maintain and evolve an app, infrastructure they can read, and metrics that decide. What works today."
 tags:
   - ai
   - agentic
@@ -18,23 +18,25 @@ tags:
 ---
 ### Table of Contents
 
-  * The question
-  * The example: an app that never stops changing
-    * The whole flow
+  * The vision
+  * Today: an app that never stops changing
+    * The flow
     * The agents
-    * Three endings, no queue
-  * Two real nights
-    * A change written on the laptop
-    * A dependency bump that went wrong first
-  * How many runs does one change cost?
+  * Examples from the work already done
+  * What the history says
   * Release: we stopped reading the code
-    * The ephemeral environment
-    * Argo CD, and the gap I found while writing this
   * The app is half of it: the infrastructure
-  * The numbers
-  * What is missing: a nightly environment
-    * Traffic, canary and mirror
-    * Checking the proposal against what I run today
+  * The next environment: nightly
+    * One request, mixed versions
+    * A night, hour by hour
+    * Gates, and six ways a run can lie
+    * Where the traffic comes from
+  * Quality metrics
+    * The five layers
+    * A scorecard that decides
+    * Low volume, real confidence
+    * Promotion is earned
+  * Later: closing the loop
   * The part that is not technical
   * Conclusion
   * Reflections
@@ -43,26 +45,70 @@ tags:
 
 Here we are. I have written about agents reviewing pull requests, about a loop that repairs its own failures, about documentation that an AI can operate from. Time to put it all on one table.
 
-## The question
+## The vision
 
 Are we ready for **agentic development**?
 
-Not "can a model write a function". It can. The question is whether an application can be **maintained and evolved** by agents: kept up to date every night, accepting new features during the day, released to a running cluster, without a person reading the diff.
+The question is not "can a model write a function". It can. The question is whether an application can live like this:
 
-My short answer is yes, with conditions. The rest of this post is the evidence, including the parts that are not flattering.
+- it is **always up to date**, without anybody planning an upgrade sprint
+- it **accepts new features** as fast as you can describe them
+- it is **released** without a person reading the diff
+- the **platform under it** changes with the same method
+- **numbers**, not opinions, decide whether a release was good
 
-Two ways of using AI are in play, and they are different jobs:
+In this picture people stop being the step in the middle. They write the intent at the start, design the checks, and judge the results.
 
-- **On the laptop**: I describe a change, Claude Code writes it on a branch and opens a pull request.
-- **In the pipeline**: a set of agents reviews, repairs, certifies and merges every pull request, mine and the dependency bot's.
+### What can be in it
 
-## The example: an app that never stops changing
+{{< mermaid >}}
+flowchart LR
+    I[Intent - a person describes a change] --> B[Build - agents write and review]
+    D[Dependencies - bots propose updates] --> B
+    B --> P[Prove - ephemeral environment]
+    P --> R[Release - GitOps]
+    R --> O[Observe - metrics and alerts]
+    O -->|evidence| I
+    O -->|evidence| B
+    K[Knowledge - docs as code] --> B
+    K --> O
+{{< /mermaid >}}
 
-The application is [`pytbak`](https://github.com/lorenzogirardi/flask-test-api), a FastAPI service I use as a test and debug backend. PostgreSQL, Redis, an in-memory fallback, an MCP endpoint, Prometheus metrics, a Helm chart. About 2,500 lines of application code and as many of tests: small, but with real dependencies that move every week.
+| Building block | What it gives | Where I am |
+|---|---|---|
+| AI on the laptop | features as pull requests | today |
+| Agent pipeline | review, repair, certify, merge | today |
+| Ephemeral environment | proof that the change runs | today |
+| GitOps release | the merge is the deploy | today |
+| Infrastructure as readable knowledge | changes that do not depend on memory | today |
+| AI investigator on the cluster | "why is this broken" in plain words | today |
+| Nightly environment | proof that the **product** still works | next |
+| Canary and mirrored traffic | objective verdict on real behaviour | next |
+| Production signals that open changes | the loop closes by itself | later |
 
-It has two sources of change. Me, with new features. [Renovate](https://docs.renovatebot.com/), with a constant stream of version bumps.
+My short answer: we are ready for the first half, and we know what the second half looks like.
 
-### The whole flow
+{{< mermaid >}}
+flowchart LR
+    subgraph NOW[Today]
+        A1[AI on the laptop] --> A2[Agent pipeline] --> A3[Ephemeral env] --> A4[GitOps release]
+    end
+    subgraph NEXT[Next]
+        B1[Nightly env] --> B2[Real or realistic traffic] --> B3[Quality scorecard]
+    end
+    subgraph LATER[Later]
+        C1[Production signals open changes]
+    end
+    NOW --> NEXT --> LATER
+{{< /mermaid >}}
+
+## Today: an app that never stops changing
+
+The application is [`pytbak`](https://github.com/lorenzogirardi/flask-test-api), a FastAPI service I use as a test and debug backend: PostgreSQL, Redis, an MCP endpoint, Prometheus metrics, a Helm chart. Small, but with real dependencies that move every week.
+
+It has two sources of change. Me, with new features, using **Claude Code on the laptop**. And [Renovate](https://docs.renovatebot.com/), with a constant stream of version bumps. Both arrive the same way: as a pull request.
+
+### The flow
 
 {{< mermaid >}}
 flowchart TD
@@ -83,315 +129,564 @@ flowchart TD
     GUARD --> MAIN
 {{< /mermaid >}}
 
-Step by step:
+1. **A pull request is opened.** Its title and description are the specification.
+2. **`PR Checks`** runs with no model: lint and unit tests, integration against real PostgreSQL and Redis, the image of this PR deployed in a throwaway [kind](https://kind.sigs.k8s.io/) cluster, lint of the CI files. Security tools inform, they do not block.
+3. **`Agent Change`** runs in parallel: the agents read the code, finish the work, add tests, align documents, and push to the PR branch.
+4. **If the checks fail**, `Agent CI Failure` reads the real logs and decides whether the code or the test is wrong.
+5. **Certification**: the agents sign the exact commit. A new push cancels it.
+6. **`Agent Merge`** merges only when certification and checks sit on the same commit.
+7. **`Python application`** builds and publishes the image, writes the new tag into the Helm values and tests the published image again.
+8. **Argo CD** rolls out the new tag.
+9. **If `main` goes red**, `Agent Main Guard` goes back to the last green state.
 
-1. **A pull request is opened.** Its title and description are the specification. There is no issue tracker step and no ticket grooming: the text of the PR is the only statement of intent the agents get.
-2. **`PR Checks` starts**, with no model involved. Four jobs: `checks` (dependency resolution, lint, unit tests, a smoke test on the running app), `integration` (the suite against real PostgreSQL and Redis), `image` (the container built from this PR, deployed into a throwaway [kind](https://kind.sigs.k8s.io/) cluster and tested), `workflows` (lint of the CI files). A fifth job, `awareness`, runs Checkov and TruffleHog: it informs and never blocks.
-3. **`Agent Change` starts at the same time.** The agents read the code, do the work the change still needs, add tests and fix documents. Their commits go to the PR branch, so the checks run again.
-4. **If the checks fail**, `Agent CI Failure` takes over with the real logs. It gives each failing test a verdict: is the code wrong, or the test?
-5. **Certification.** The agents comment `Certified at <sha>`. A new push changes the sha and the certification is gone.
-6. **`Agent Merge`** squash-merges only when the certification and the four required checks sit on the same commit.
-7. **`Python application`** runs on `main`: build, multi-arch image push, Trivy, SBOM, Checkov, a commit that writes the new image tag into the Helm values, then `k8s-check` in another kind cluster.
-8. **Argo CD** sees the new tag in git and rolls it out.
-9. **If `main` goes red**, `Agent Main Guard` reverts to the last green state.
+Every change ends **merged**, **abandoned** (with the reason) or **reverted**. There is no fourth state called "waiting for someone".
+
+{{< mermaid >}}
+stateDiagram-v2
+    [*] --> Open
+    Open --> Certified
+    Open --> Abandoned
+    Certified --> Merged
+    Certified --> Open : new push
+    Merged --> Reverted : main goes red
+    Merged --> [*]
+    Abandoned --> [*]
+    Reverted --> [*]
+{{< /mermaid >}}
+
+
+Two workflows watch the watchers, without a model: `Pipeline Health` looks for work nobody picked up, `Pipeline Canary` plants a known bug every night and checks that the agents fix it for the right reason.
 
 ### The agents
 
-All the pipeline roles live in one shared repository, [`ci-shared`](https://github.com/lorenzogirardi/ci-shared), and use a cheap model (`deepseek/deepseek-v4.1-flash` through OpenRouter).
+The pipeline roles live in one shared repository, [`ci-shared`](https://github.com/lorenzogirardi/ci-shared), so any project can reuse them. They run on a cheap model (`deepseek/deepseek-v4.1-flash` through OpenRouter).
 
-| Role | Job | Can write? |
-|---|---|---|
-| Claude Code (laptop) | writes the feature, runs the tests, opens the PR | my branch |
-| Architect (brief) | reads the code and writes what must change and what must be tested | no |
-| Developer | does what the brief asks | yes, never the workflows |
-| Second developer | accepts or sends back, three rounds at most | no |
-| Failure adjudicator | decides `code_defect`, `test_defect`, `environment` or `preexisting` | no |
-| QA | adds the missing tests, cannot weaken existing ones | tests only |
-| SRE and Security | read what the tools reported, leave notes | no |
-| Documentation reviewer | aligns the documents to the diff | docs only |
-| Architect (close) | checks that the brief was done, sends it back once if not | no |
-| Release notes writer | summarises the merged PR | a comment |
-
-The rule that makes this work is boring: **the model proposes, the code decides**. A `test_defect` verdict counts only if the model can quote, word for word, the sentence of the PR that asks for the new behaviour. A change that deletes a test or adds `skip` is refused by plain Python, not by a prompt. The step that runs the agents has no write token.
-
-I described the engine in detail in [Autopsy of an Agentic Loop](/posts/autopsy-of-an-agentic-loop/).
-
-### Three endings, no queue
-
-Every change ends in one of three ways, and none of them waits for me:
-
-| End | When |
+| Role | Job |
 |---|---|
-| **Merged** | certified and green on the same commit |
-| **Abandoned** | checks could not be made to pass, label `agent-abandoned` with the reason |
-| **Reverted** | merged, then `main` failed: back to the last green state |
+| Claude Code (laptop) | writes the feature, runs the tests, opens the PR |
+| Architect | writes the brief: what must change, what must be tested. Checks it at the end |
+| Developer | does what the brief asks |
+| Second developer | accepts or sends back |
+| Failure adjudicator | on a red test, says if the code or the test is wrong |
+| QA | adds the missing tests, cannot weaken existing ones |
+| SRE and Security | read what the tools reported, leave notes |
+| Documentation reviewer | keeps the documents true |
+| Release notes writer | summarises the merged PR |
 
-A circuit breaker stops automatic merging after 3 reverts in 24 hours.
+The design rule: **the model proposes, the code decides**. The guard rails are plain Python and permissions, not prompts. The full mechanism is in [Autopsy of an Agentic Loop](/posts/autopsy-of-an-agentic-loop/).
 
-Two more workflows watch the watchers, again without a model. `Pipeline Health` looks for commits nobody built and pull requests nobody is working on. `Pipeline Canary` opens, every night, a pull request with a planted bug and a function without tests, then verifies that the agents fixed the right thing for the right reason. It is never merged.
+## Examples from the work already done
 
-## Two real nights
+Visions are cheap. These already happened.
 
-### A change written on the laptop
+### 1. A feature from the laptop
 
-[PR #462](https://github.com/lorenzogirardi/flask-test-api/pull/462): failed logins on the debug endpoints were rate limited by the proxy address, so one person's wrong password locked out everybody. I described it, Claude Code wrote the fix and opened the PR.
+[PR #462](https://github.com/lorenzogirardi/flask-test-api/pull/462): one user's wrong password was locking out everybody on the debug endpoints. I described it, Claude Code wrote the fix, the agents added tests and documentation.
 
-| Time (UTC) | What happened |
-|---|---|
-| 11:39 | PR opened, checks and agents start |
-| 11:39 to 11:43 | brief, review, security note, documentation: the agents push 2 commits |
-| 11:45 | checks green on the new commit |
-| 11:46 | merged |
-| 11:50 | image built, deployed in kind, integration suite green |
+{{< mermaid >}}
+sequenceDiagram
+    participant Me
+    participant CC as Claude Code
+    participant PR as Pull request
+    participant AG as Agents
+    participant M as main
+    Me->>CC: the lockout hits everybody
+    CC->>PR: branch and description, 11 39
+    PR->>AG: brief, review, security note, docs
+    AG->>PR: 2 commits
+    AG->>M: certified and merged, 11 46
+    M->>M: image built and tested, 11 50
+{{< /mermaid >}}
 
 Seven minutes from PR to `main`, $0.13 of model calls.
 
-Not everything went well, and the agent's own report says so. QA wrote a test for the MCP endpoint that kept failing, and after two attempts it was **removed** and the change went on with the tests it had. That is written in the PR comment. It is also written in a place nobody is obliged to read.
+### 2. A dependency bump that went wrong first
 
-### A dependency bump that went wrong first
+[PR #526](https://github.com/lorenzogirardi/flask-test-api/pull/526), proposed by Renovate at 03:41. A test fails, the agents take a wrong turn and put the old version back, the architect sees that its brief was not done and sends the work back.
 
-At 03:41 on a Saturday, Renovate opened two pull requests. [PR #527](https://github.com/lorenzogirardi/flask-test-api/pull/527) (`mcp` 2.3.0 to 2.4.0) was green at the first pass and merged in under 4 minutes.
+{{< mermaid >}}
+gantt
+    title PR 526 from proposal to cluster, UTC
+    dateFormat HH:mm:ss
+    axisFormat %H:%M
+    section Checks
+    First run, red        :crit, 03:41:28, 03:45:03
+    Second run, green     :active, 03:48:01, 03:51:17
+    section Agents
+    Repair and send back  :03:45:05, 03:48:06
+    Review and certify    :03:48:01, 03:48:45
+    section Release
+    Merge                 :milestone, 03:52:07, 0m
+    Build and publish     :03:52:10, 03:56:11
+    Argo CD sync          :milestone, 03:56:22, 0m
+{{< /mermaid >}}
 
-[PR #526](https://github.com/lorenzogirardi/flask-test-api/pull/526) (`ddtrace` 4.17.3 to 4.18.0) is the interesting one:
+Fifteen minutes, $0.09, and I was asleep. The point is not that agents never make mistakes. It is that the system notices and corrects without calling me.
 
-1. Checks red: a test pins the old version.
-2. The architect says: the test constant must move with the pin.
-3. The adjudicator says the test is right and the code is wrong, because nothing in the PR text could be quoted as intent.
-4. The developer obeys and **puts the old version back**. Checks green. A version bump that bumps nothing.
-5. The architect, closing, sees that its brief was not done and sends it back.
-6. New pin restored, test constant updated, green.
-7. Certified, merged at 03:52, running in the cluster at 03:56.
+Its sibling [PR #527](https://github.com/lorenzogirardi/flask-test-api/pull/527), opened in the same minute, was green at the first pass and merged in under four minutes.
 
-Fifteen minutes, one wrong turn, $0.09, and I was asleep.
+### 3. A new Python version, repaired in under eight minutes
 
-Then the SRE role added a line that is worth more than the merge:
+Renovate proposes Python 3.15. Tests and integration suite pass, the image does not build: a library had no ready package for the new version and the slim image has no compiler.
 
-> the image contains no ddtrace package at all, so the bump being reviewed is not actually exercised in the running container
+{{< mermaid >}}
+flowchart LR
+    A[Renovate bumps Python] --> B[image job red]
+    B --> C[Architect reads the log]
+    C --> D[One unpinned extra needs a compiler]
+    D --> E[One line changed]
+    E --> F[Green and merged in 7 min 37 s]
+{{< /mermaid >}}
 
-The file belongs to the old Flask version of the app and does not reach the image. The pipeline was green, correct and irrelevant.
+The easy answer was "go back to 3.14". The architect read in the same log that the other libraries were fine, and removed only the extra that broke. 57 seconds of model time, $0.17. The full autopsy is [here](/posts/autopsy-of-an-agentic-loop/).
 
-## How many runs does one change cost?
+### 4. A second pair of eyes on a risky feature
 
-For the clean one, #527:
+In an earlier version of the pipeline, a reviewer agent looked at a PR that added a hidden proxy endpoint. It flagged an unauthenticated SSRF path and a blocklist that did not resolve DNS, and it ran the test suite to check its own claims. It was also wrong in one detail, which is why I wrote that [a finding is a challenge, not a verdict](/posts/github-agentic-workflows-git-on-ai-steroids/).
 
-| Phase | Runs |
-|---|---|
-| before the merge | PR Checks, Agent Change, Agent CI Failure (skipped), Pipeline Health, Agent Merge |
-| after the merge | Python application, Changelog, AI Release Notes, Agent Change, Agent Merge, Pipeline Health, Agent Main Guard (skipped), dependency graph |
+### 5. A base image that patches itself
 
-**13 runs.** For #526, with one repair round, **18**. Only a few of them call a model: the rest are guards that look, decide they have nothing to do, and stop.
+The same app, three images, same code:
 
-Across the repository, GitHub counts **6,376 workflow runs**. Since the 1st of November:
+{{< mermaid >}}
+xychart-beta
+    title "Vulnerabilities in the pytbak image"
+    x-axis ["left alone", "updated by hand", "rebuilt base pipeline"]
+    y-axis "findings" 0 --> 900
+    bar [842, 444, 82]
+{{< /mermaid >}}
 
-| Workflow | Runs (1 Nov to 20 Dec) |
-|---|---|
-| Agent Merge | 479 |
-| Pipeline Health | 476 |
-| Agent Change | 319 |
-| Agent CI Failure (mostly skipped) | 221 |
-| PR Checks | 213 |
-| Agent Main Guard (mostly skipped) | 108 |
-| Python application | 108 |
-| Changelog | 106 |
-| AI Release Notes | 106 |
-| Dependency graph | 60 |
-| Pipeline Canary | 52 |
-| **Total** | **2,248** |
+The manual update is a good afternoon. The pipeline is what you still have in six months, because the base is rebuilt every week and a bot proposes the new tag. [Full story](/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/).
 
-That is about 20 runs for every merged pull request. If you think of CI as "one build per commit", this is a different animal: it is a small system that runs continuously, and it needs its own monitoring.
+### 6. A night watchman for the pipeline
+
+Every night the canary plants a bug and an untested function, then checks that the agents repair the code (not the test) and add the missing test. It failed for the first eight nights of November, while the pipeline was still changing, then once on the 22nd, and it has been green on the recorded nights since. A pipeline made of models needs its own test.
+
+## What the history says
+
+These are not estimates. They come from the pull requests and the agents' reports on this repository.
+
+{{< mermaid >}}
+xychart-beta
+    title "Pull requests opened per month, December up to the 20th"
+    x-axis ["Aug", "Sep", "Oct", "Nov", "Dec"]
+    y-axis "pull requests" 0 --> 250
+    bar [49, 31, 222, 93, 59]
+{{< /mermaid >}}
+
+October is the month the pipeline was being built, with most of its test pull requests. Since the 1st of November, **106 pull requests were merged**, 96 of them dependency bumps and 10 mine.
+
+{{< mermaid >}}
+xychart-beta
+    title "Time from PR to merge, merged since 1 November"
+    x-axis ["under 5 min", "5 to 10", "10 to 60", "over 60"]
+    y-axis "pull requests" 0 --> 100
+    bar [93, 8, 4, 1]
+{{< /mermaid >}}
+{{< mermaid >}}
+pie showData
+    title Commits the agents had to add
+    "none" : 94
+    "one" : 6
+    "two" : 4
+    "three" : 2
+{{< /mermaid >}}
+
+**89% of the merged changes** needed no intervention: reviewed, certified, merged. The other 12 were finished or repaired by the agents.
+
+{{< mermaid >}}
+xychart-beta
+    title "Model cost per merged PR, USD"
+    x-axis ["under 0.02", "0.02 to 0.05", "0.05 to 0.10", "0.10 to 0.20", "over 0.20"]
+    y-axis "pull requests" 0 --> 50
+    bar [2, 17, 37, 40, 10]
+{{< /mermaid >}}
+
+Median **$0.10**, the most expensive **$0.38**, all 106 together **$11.41**.
+
+And the machinery behind it:
+
+{{< mermaid >}}
+pie showData
+    title Workflow runs, 1 November to 20 December
+    "Agent Merge" : 479
+    "Pipeline Health" : 476
+    "Agent Change" : 319
+    "Agent CI Failure" : 221
+    "PR Checks" : 213
+    "Build and guard" : 216
+    "Changelog and release notes" : 212
+    "Canary and dependency graph" : 112
+{{< /mermaid >}}
+
+**2,248 runs**, about 20 per merged PR. A clean change costs 13, one with a repair round 18. Most are guards that look, find nothing to do and stop. CI is no longer "one build per commit": it is a small system that runs all the time.
 
 ## Release: we stopped reading the code
 
 This is the uncomfortable sentence. In this flow **nobody reads the code**. What replaces the reading is a set of coarse estimators:
 
-- it installs, lints and passes the tests
+- it passes the tests
 - it becomes an image
 - the image starts with real backends and passes the integration suite
-- it is certified on exactly that commit
 - once deployed, it is healthy and the metrics say so
 
-None of them proves the code is good. Together they answer the question I care about for this app: **does it work?**
+None of them proves the code is elegant. Together they answer the question that matters: **does the app work?**
 
-### The ephemeral environment
-
-This is the piece I would not do without. A unit test cannot see that a new FastAPI version makes every request return 500 because of a middleware. It happened here, and it happened on `main`, because at the time nothing was built before the merge.
-
-Now every PR builds the real image, creates a kind cluster, deploys the app with PostgreSQL and Redis, runs the integration suite against it and collects pod status and logs as evidence for the agents. Then the cluster disappears with the runner. No shared state, no "it was broken before me".
-
-### Argo CD, and the gap I found while writing this
-
-The release is GitOps. The pipeline commits the new tag into `helm/pytbak/values.yaml`, Argo CD polls the repository every three minutes and syncs, with self-heal on and prune off. **A merge in the app repository is production.**
-
-{{< mermaid >}}
-sequenceDiagram
-    participant CI as Python application
-    participant G as git main
-    participant A as Argo CD
-    participant K as k3s cluster
-    CI->>G: commit new image tag, 03:56:11
-    CI->>CI: k8s-check starts, 03:56:18
-    A->>G: poll
-    A->>K: sync new tag, 03:56:22
-    CI->>CI: k8s-check ends, 03:58:01
-{{< /mermaid >}}
-
-Look at the times. Argo CD deployed the new version **99 seconds before** the post-merge cluster test finished. The tag is committed by a job that runs before `k8s-check`, so that test is not a gate: it is a late alarm.
-
-The real gate is the `image` job of the pull request, which tested the same change before the merge. That is good enough for a debug backend. It is not what the diagram in my head said, and I only saw it by putting the Argo CD history next to the job timestamps.
-
-A second gap, same family: both kind clusters use a plain manifest written for the tests, **not the Helm chart** that Argo CD deploys. The chart gets static checks and text tests, but it is never installed before it reaches the cluster.
-
-Both are fixable (move the tag bump after `k8s-check`, install the chart in kind). Both were invisible while everything was green.
-
-## The app is half of it: the infrastructure
-
-An app that deploys itself is not useful if the cluster around it is a mystery. And that is the usual state: the knowledge is in somebody's head and in a shell history.
-
-My infrastructure lives in a private repository: five sites, k3s clusters, a VPN overlay, monitoring, backups. It is operated by me with Claude Code, and read by an in-cluster troubleshooting agent. The method is very specific, because "write docs" is not a method.
-
-**Two axes.** Infrastructure is looked up by thing ("what runs on this host?") and used by intent ("how do I replace this certificate?"). So the directory follows the thing, and each file declares its kind, borrowed from [Diátaxis](https://diataxis.fr/):
-
-| Kind | Answers | Rule |
-|---|---|---|
-| reference | what is it, exactly | facts only: addresses, ports, versions, commands |
-| explanation | why is it like this | reasoning, traffic flows, decision records |
-| how-to | how do I do it | steps, verify, rollback, no dates |
-| project | what changed, when, with which result | has a start and an end |
-
-The tutorial quadrant is missing on purpose: there are no students here, only operators.
-
-**Rules that keep it true:**
-
-- one fact lives in one place, everything else links to it
-- documentation changes **in the same commit** as the infrastructure
-- a generated `MAP.md` indexes every file with a summary and line numbers, so an agent opens only what it needs, and CI fails if it is stale
-- every decision gets a short ADR (ten so far), and says "not recorded" when the reason is unknown
-- open work is a JSON file in the repo, synced two ways with an Asana board, so people and agents edit the same backlog
-
-**How a change travels.** Upgrades, migrations and new components follow one shape: decision record, project file with phases, verify and rollback for each phase, then the facts move into the reference and the reusable steps into a runbook.
-
-Argo CD itself is the example. In one day it got a decision record with the rejected alternatives, a project with the facts checked on the live cluster, a reference page, an onboarding runbook for the next app, a dashboard, four alerts and a read-only account for the troubleshooting agent. Six months from now neither me nor an agent has to guess why it is configured that way.
-
-One boundary is written down too: Argo CD manages **the application only**. Networking, certificates, identity and Argo CD itself are not in auto-sync, because a bad sync there removes the tool you need to fix it. Agents merge code without me. They do not change my network without me.
-
-The longer story of this method is in [Active Documentation](/posts/active-documentation-multi-site-homelab-ai-reads-docs-not-code/), and the base images that keep being rebuilt under the app are in [Patch Once, Rebuild Everywhere](/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/).
-
-## The numbers
-
-Since the 1st of November, on this repository:
-
-| Indicator | Value |
-|---|---|
-| Pull requests opened | 152 |
-| of which canary, closed by design | 44 |
-| Merged | 106 (96 Renovate, 10 mine) |
-| Median time from PR to merge | 3.5 minutes |
-| 90th percentile | 6.3 minutes |
-| Automatic reverts | 0 (one red cluster test on 19 November, re-run once by the guard and green) |
-| Model cost per PR, sampled | $0.04 to $0.13 |
-| Nightly canary | red 1 to 8 November, one red on the 22nd, green on the other recorded nights |
-
-Read it honestly. **Most of the autonomous volume is maintenance.** Ten feature or pipeline changes of mine against 96 version bumps. That is still the point: maintenance is the work that never gets done, and now it gets done the same night.
-
-And "0 reverts" means `main` never went red in a way the guard reacts to. It does not mean there are no defects. It means no check saw one.
-
-## What is missing: a nightly environment
-
-For a test backend, merge-is-production is fine. For a system where a bad release costs money, it is not. Unit tests and an ephemeral cluster tell you the change does not explode. They do not tell you the **product** still behaves, with real neighbours upstream and downstream.
-
-What I think is needed is a **nightly** environment: a place where AI-built versions are deployed continuously, next to stable services, and judged on metrics. I worked through the options on paper for a multi-stage system (stages A to F, each calling the next). The shape that survives:
-
-- **Overlay, not a copy.** Nightly hosts only the stages that changed. A request walks the stable, production-like environment and is routed to a new version only where one exists.
-- **A stable baseline around it.** If upstream and downstream move too, a red result tells you nothing.
-- **The builder never grades its own work.** Contract tests at the seams, mixed-path end to end, replay and diff, cost and security checks, run by an identity that cannot edit the code.
-- **No silent fallback.** If the new stage is down, the test fails. It does not quietly pass against the old one.
-- **Autonomy is a ladder.** Report only, then automatic PR, then automatic merge to qa, one stage at a time, earned by a record of clean nights. Production stays a human decision.
+The piece that makes this acceptable is the **ephemeral environment**. Every PR gets its own cluster, built from zero, with the app and its real backends. It is tested, it produces evidence for the agents, then it disappears. No shared state, no "it was broken before me", and ten changes can be proven at the same time.
 
 {{< mermaid >}}
 flowchart LR
-    T[Sampled and sanitised traffic] --> RP[Replayer]
-    RP --> BASE[Stable stage]
-    RP --> NEW[AI built stage]
-    BASE --> DIFF[Paired diff and metrics]
-    NEW --> DIFF
-    DIFF -->|green| PROM[Promotion PR]
-    DIFF -->|red| REJ[Fix or reject]
+    PR[PR commit] --> IMG[Build the real image]
+    IMG --> K[New kind cluster]
+    K --> DEP[App plus PostgreSQL plus Redis]
+    DEP --> T[Integration suite]
+    T --> EV[Evidence for the agents]
+    EV --> X[Cluster destroyed]
 {{< /mermaid >}}
 
-### Traffic, canary and mirror
+The release itself is GitOps. The pipeline writes the new tag in git, Argo CD syncs it, with self-heal on. **A merge is production.** A rollback is a revert.
 
-Without objective indicators the speed cannot be sustained. You either read everything again, and you are back to human speed, or you ship blind. Indicators need traffic.
+{{< mermaid >}}
+sequenceDiagram
+    participant CI as Pipeline
+    participant G as git main
+    participant A as Argo CD
+    participant K as k3s
+    participant O as Metrics and alerts
+    participant P as Person or investigator
+    CI->>G: new image tag
+    A->>G: poll every 3 minutes
+    A->>K: sync and rolling update
+    K->>O: metrics
+    O->>P: alert when unhealthy or out of sync
+{{< /mermaid >}}
 
-- **Canary with a risk budget.** Where volume and reversibility allow it: a sticky cohort, automatic rollback on error rate, latency and one business metric. No payments, no destructive migrations.
-- **Mirror production, sampled.** Copy a slice of real read requests, strip identifiers before they leave production, throw away the answers for the user, compare them offline.
-- **Generate traffic when there is none.** 1% of almost nothing is nothing. Replay a recorded set, amplified, and compare **the same request** on old and new. Paired comparison needs far fewer samples than two separate groups.
+## The app is half of it: the infrastructure
 
-Watch cost per task and tool calls too. With agent-built systems a regression often shows up there first.
+An app that evolves by itself is not useful if the platform under it lives in somebody's head. If agents have to help change the platform too, the platform must be **readable**.
 
-### Checking the proposal against what I run today
+My infrastructure lives in a private repository: several sites, k3s clusters, a VPN overlay, monitoring, backups. I operate it with Claude Code, and an in-cluster investigator reads it when something breaks. The method is very specific, because "write docs" is not a method.
 
-| Requirement for nightly | `pytbak` today |
+**Two axes.** Infrastructure is looked up by thing ("what runs on this host?") and used by intent ("how do I replace this certificate?"). So directories follow the thing, and each file declares its kind, borrowed from [Diátaxis](https://diataxis.fr/):
+
+| Kind | Answers |
 |---|---|
-| Ephemeral environment per change | yes, in kind |
-| Same deployment artifact as production | image yes, Helm chart no |
-| Gate before deploy | on the PR yes, after merge no |
-| Verifier independent from the builder | partly: separate roles and hard rules, same model and same blind spots |
-| Protected tests | they cannot be weakened or deleted by an agent |
-| Stable upstream and downstream | not needed here, needed for a real platform |
-| Traffic for comparison | missing |
-| Automatic rollback on metrics | missing, only on a red pipeline |
+| reference | what is it, exactly: versions, ports, commands |
+| explanation | why is it like this: flows, topology, decisions |
+| how-to | how do I do it: steps, verify, rollback |
+| project | what changed, when, with which result |
 
-So this does not prove the nightly design. It shows that the lower half works and names exactly what the upper half has to add.
+The tutorial quadrant is missing on purpose: there are no students here, only operators.
+
+{{< mermaid >}}
+flowchart LR
+    D[Decision record] --> P[Project - plan, verify, rollback]
+    P --> C[Change on the live system]
+    C --> R[Reference updated]
+    C --> H[Runbook for next time]
+    R --> M[Generated map]
+    H --> M
+    M --> AI[Person or agent finds it]
+    AI --> D
+{{< /mermaid >}}
+
+**How each kind of change is handled:**
+
+| Change | Path |
+|---|---|
+| Upgrade | project with phases, verify and rollback, then update the reference |
+| New component | decision record, project, reference, runbook for the next time |
+| Topology | explanation (flows) and reference updated in the same commit |
+| Daily operation | runbook |
+| Open work | one backlog file in git, synced with an Asana board |
+
+Three rules keep it true: one fact lives in one place, documentation changes in the same commit as the infrastructure, and a generated map indexes everything so an agent reads only what it needs.
+
+Argo CD is the example. Introducing it produced a decision record with the rejected alternatives, a project plan, a reference page, a runbook to onboard the next app, a dashboard, alerts and a read-only account for the investigator. In one day, and six months from now nobody has to guess.
+
+The method shows on real changes, all recorded as projects in the repository:
+
+| Change | What the record shows |
+|---|---|
+| Network plugin replaced on a single-node cluster | about 9 minutes of outage, 63 of 63 post-change tests passed, lessons written down |
+| Cilium upgraded two minor versions | three hops, backup first, checks after each one |
+| API gateway removed | measured first: zero requests on its proxy port in nine hours of logs |
+| LLM gateway replaced with [Bifrost](/posts/replacing-litellm-and-langfuse-with-bifrost/) | cutover and decommission the same day, behaviour differences listed |
+| Log shipper replaced on seven hosts | old one kept installed but disabled, for rollback |
+
+The boundary is explicit too: agents merge **application** code without me. They do not change my network without me. Autonomy is granted per layer, not all at once.
+
+The longer story is in [Active Documentation](/posts/active-documentation-multi-site-homelab-ai-reads-docs-not-code/), and the base images that keep rebuilding under the app are in [Patch Once, Rebuild Everywhere](/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/).
+
+## The next environment: nightly
+
+An ephemeral cluster proves the change runs. It does not prove the **product** still behaves, with real services upstream and downstream. When a bad release costs money, that is the missing step, and it is the most important piece of this whole vision.
+
+A **nightly** environment is where AI-built versions are deployed continuously next to stable ones and judged on metrics. I worked through the design for a multi-stage system, stages A to F, each calling the next.
+
+### One request, mixed versions
+
+Nightly is an **overlay**, not a copy. It hosts only the stages that changed. A request walks the stable, production-like environment and jumps to the new version only where one exists.
+
+{{< mermaid >}}
+flowchart LR
+    R[Request] --> A[A stable] --> B2[B new] --> C[C stable] --> D2[D new] --> E[E stable] --> F[F stable]
+    B1[B stable] -.not used.- B2
+    D1[D stable] -.not used.- D2
+{{< /mermaid >}}
+
+Something outside the services must decide, at every hop, which version to call. Three levers can do it:
+
+| Lever | Decides per | Good for | Cost |
+|---|---|---|---|
+| Config values per environment | deployment | first step, no code change | one wiring is one deploy |
+| Request header at the internal gateway | request | many combinations in one run | every service must forward it |
+| Feature flag | user, tenant, percent | canary and kill switch | code must branch |
+
+One rule: one source of truth per hop. Mix them and nobody can say where a request went.
+
+For the environment itself I would start with a long-lived namespace reset every night by Argo CD, and move to one ephemeral environment per run later. The first is simple to debug, the second is clean and parallel.
+
+### A night, hour by hour
+
+{{< mermaid >}}
+gantt
+    title One nightly run, example times
+    dateFormat HH:mm
+    axisFormat %H:%M
+    section Platform
+    Reset to the stable baseline   :00:30, 30m
+    section Agents
+    Plan from the backlog          :01:00, 15m
+    Build and open PRs             :01:15, 105m
+    Deploy the new stages          :03:00, 30m
+    Independent testing            :03:30, 90m
+    Fix or reject                  :05:00, 60m
+    Report and promotion PRs       :06:00, 30m
+    section People
+    Read the report and decide     :08:30, 30m
+{{< /mermaid >}}
+{{< mermaid >}}
+flowchart LR
+    PL[Planner] --> BU[Builder] --> DE[Deploy] --> TE[Tester] --> G{Green}
+    G -->|yes| PM[Release manager - promotion PR]
+    G -->|no, retries left| FX[Fixer] --> DE
+    G -->|no, budget spent| RJ[Reject and remove the override]
+{{< /mermaid >}}
+
+A stage that stays red is removed from the path, so one bad change never blocks the others. Every run has a hard budget in tokens, compute and time.
+
+### Gates, and six ways a run can lie
+
+Cheapest first, and **the builder never grades its own work**.
+
+{{< mermaid >}}
+flowchart TD
+    G1[1 unit, lint, types] --> G2[2 contracts at the seams]
+    G2 --> G3[3 mixed path end to end]
+    G3 --> G4[4 replay and paired diff]
+    G4 --> G5[5 agent evals on a golden set]
+    G5 --> G6[6 cost, latency, security against baseline]
+    G6 --> OK[Promotion PR]
+{{< /mermaid >}}
+
+The tester has its own identity and cannot edit the code. The tests that gate promotion live where the builder cannot change them. A model used as a judge is a signal, never the only gate.
+
+A test that passes for the wrong reason is worse than one that fails. These are the traps to design against:
+
+| The lie | What a weak setup reports | What makes it visible |
+|---|---|---|
+| A service drops the routing header | green, the old version answered | the trace must show a span from every new stage |
+| The new stage is down, silent fallback | all 200 | no fallback: the request fails |
+| The routing header arrives from the internet | nothing | strip it at the edge |
+| Mirrored traffic carries personal data | a great realistic corpus | sanitise before it leaves production, scan before writing |
+| The builder edits the tests that judge it | green | protected path, separate identity |
+| The new stage writes to shared data | green, and a real email sent | read-only roles, stubs, default-deny network |
+
+### Where the traffic comes from
+
+Pre-production has little traffic. One percent of almost nothing is nothing, so traffic has to be **produced**.
+
+{{< mermaid >}}
+flowchart LR
+    M[Sampled mirror of production reads] --> S[Sanitise]
+    S --> C[(Recorded corpus)]
+    G[Agent written scenarios] --> RP[Replayer]
+    L[Load generator] --> RP
+    C --> RP
+    RP --> OLD[Stable version]
+    RP --> NEW[New version]
+    OLD --> D[Paired diff]
+    NEW --> D
+{{< /mermaid >}}
+
+- **Start with access logs**: method and path of read requests are enough for a first realistic set.
+- **Then mirror one read route** at a low rate. The response of the copy is thrown away, the user never sees it.
+- **Never mirror** payments, personal data or anything with a real side effect. Cover those with synthetic scenarios and stubs.
+- **Tag mirrored requests** so they do not pollute analytics, caches and dashboards.
+
+## Quality metrics
+
+This is the heart of it. Without objective indicators the speed cannot be sustained: either you read everything again, and you are back to human speed, or you ship blind.
+
+### The five layers
+
+{{< mermaid >}}
+flowchart BT
+    L1[1 Code - does it build and pass] --> L2[2 Behaviour - same answers as before]
+    L2 --> L3[3 Runtime - latency, errors, resources]
+    L3 --> L4[4 Product - business numbers]
+    L4 --> L5[5 Agents - how good is the worker]
+{{< /mermaid >}}
+
+| Layer | Metric | How it is measured | Starting gate |
+|---|---|---|---|
+| Code | tests, contracts, changed lines covered | CI | all green, coverage not lower |
+| Behaviour | share of replayed requests with a different answer | paired diff | zero unexplained differences |
+| Behaviour | contract violations between stages | contract tests | zero |
+| Runtime | error rate | metrics, new against stable | not worse than stable |
+| Runtime | p95 latency | same | within 10% |
+| Runtime | memory, CPU, restarts | same | within 20%, no restarts |
+| Product | one business number per flow (search with results, cart added) | product events | no significant drop |
+| Product | degraded or fallback answers | application metrics | not higher |
+| Agents | changes certified without repair | agents' reports | trend up |
+| Agents | abandoned and reverted changes | pipeline labels | trend down |
+| Agents | cost and tool calls per change | model billing and traces | within budget |
+
+The thresholds are a starting proposal, not a law. The important part is that they are **written before the run**, so nobody negotiates them after seeing the result.
+
+Watch cost per task and tool calls closely: with agent-built systems a regression often shows up there first.
+
+### A scorecard that decides
+
+{{< mermaid >}}
+flowchart TD
+    RUN[Run finished] --> H{Any hard gate red}
+    H -->|yes| NO[Reject]
+    H -->|no| S{Runtime and product within limits}
+    S -->|no| NO
+    S -->|yes| E{Enough coverage of the changed paths}
+    E -->|no| HU[Human review, not enough evidence]
+    E -->|yes| YES[Promote]
+{{< /mermaid >}}
+
+Note the third answer. **"Not enough evidence" is not green.** A change that no test and no request ever touched has not passed, it has only not failed. The report must say what was **not** exercised.
+
+### Low volume, real confidence
+
+Two techniques make small numbers useful.
+
+**Paired comparison**: send the same request to the old and the new version and diff the two answers. It removes most of the noise, so you need far fewer samples than with two separate groups.
+
+**Know what zero failures means.** If n independent requests show no failure, you can say with about 95% confidence that the failure rate is below 3 divided by n:
+
+{{< mermaid >}}
+xychart-beta
+    title "Highest failure rate still possible after zero failures, percent"
+    x-axis ["100 requests", "300", "1000", "3000"]
+    y-axis "percent" 0 --> 3.5
+    bar [3, 1, 0.3, 0.1]
+{{< /mermaid >}}
+
+So a report should not say "green". It should say "a failure rate above 0.3% is ruled out on these paths, and these other paths were not touched".
+
+### Promotion is earned
+
+{{< mermaid >}}
+flowchart LR
+    L0[L0 report only] --> L1[L1 automatic PR to qa]
+    L1 --> L2[L2 automatic merge to qa]
+    L2 --> L3[L3 automatic canary to pre production]
+    L3 -.human decision.-> P[Production]
+{{< /mermaid >}}
+
+A stage moves up after a record of clean nights, thirty for example, and moves down at the first escaped defect. Production stays a human decision until the record says otherwise.
+
+In production the canary needs its own rules: a small **sticky** cohort (internal users first), a written risk budget, automatic rollback on error rate, latency and one business metric, and only backward-compatible data changes.
+
+{{< mermaid >}}
+flowchart LR
+    N[Nightly - no users] --> Q[qa canary - replay, no users]
+    Q --> S[Pre production - mirrored traffic]
+    S --> PC[Production cohort]
+    PC --> PR[1, 5, 25, 100 percent]
+    PC -->|metric breaks| RB[Automatic rollback]
+{{< /mermaid >}}
+
+How big is the work? My estimate, for a team that already runs Kubernetes and GitOps:
+
+| Step | Content | Effort |
+|---|---|---|
+| Skeleton | one new stage next to the stable one, header routing, one contract test, a cron job | 2 to 3 weeks |
+| Balanced | all stages, agent roles, replay and diff, scorecard, humans merge | 6 to 8 weeks |
+| Full autonomy | ephemeral runs, live mirror, progressive canary | 3 to 4 months |
+
+## Later: closing the loop
+
+Once the metrics are trusted, they stop being only a gate and become a source of work:
+
+- an alert fires, the investigator explains it, and the explanation opens a pull request
+- a slow endpoint becomes a task with its own evidence attached
+- cost per request goes up, and the agents are asked why
+- a platform upgrade is proposed, tried at night, and arrives in the morning with a verdict
+
+{{< mermaid >}}
+sequenceDiagram
+    participant O as Metrics
+    participant I as Investigator
+    participant PR as Pull request
+    participant N as Nightly
+    participant H as Person
+    O->>I: p95 is up on one route
+    I->>PR: cause, evidence, proposed change
+    PR->>N: deploy and replay
+    N->>H: verdict and numbers
+    H->>PR: accept or reject
+{{< /mermaid >}}
+
+Today I have the pieces separated: an investigator that reads the cluster and the docs, and a pipeline that accepts pull requests. Nothing connects them automatically, and I would not connect them before the nightly environment exists.
 
 ## The part that is not technical
 
 The pipeline was the easier part. The harder part is what happens in your head.
 
-**You stop being the reviewer.** Your work moves to writing intent that cannot be misread, and to building checks that notice when the result is wrong. In this flow a vague PR description is a bug: the agents will "fix" code that was right.
+**You stop being the reviewer.** Your work moves to writing intent that cannot be misread, and to building checks that notice when the result is wrong.
 
-**The audit trail can lie to you.** GitHub says I merged PR #526. I did not: the agents push with my token. The release notes of that PR then concluded, confidently, that the merge "was performed manually". Two plausible statements, both false. Trust facts produced by checks, treat prose produced by models as prose.
+**Trust facts, not prose.** A model will write a confident summary of anything. What counts is what a check measured.
 
-**Green is not the goal.** A bump that reverts itself, and a bump that never reaches the image, were both on their way to a green check.
+**Decide the success indicators before you start**, or "it feels faster" will be the only one.
 
-**Decide the success indicators before you start**, or "it feels faster" will be the only one. I would start with:
+| KPI | What it tells you | Where I start from |
+|---|---|---|
+| Lead time, request to running | the speed you gained | 3.5 min to merge, about 15 to the cluster in one measured case |
+| Changes needing no intervention | how well intent and checks work | 89% |
+| Change failure rate | what the speed costs | 0 automatic reverts, to be completed with escaped defects |
+| Time to restore | whether autonomy can be widened | not measured yet |
+| Abandoned changes | where agents cannot work yet | 5 labelled since the pipeline started |
+| Cost per merged change | whether it scales | $0.10 median |
+| Changes exercised by a check | how much of the green is real | not measured yet |
 
-| KPI | What it tells you |
-|---|---|
-| Lead time, request to running | the speed you actually gained |
-| Change failure rate and reverts | what the speed costs |
-| Time to restore | whether autonomy is safe to widen |
-| Abandoned changes | where the agents cannot work |
-| Cost per merged change | whether it scales |
-| Canary pass rate | whether the pipeline itself still works |
-| Changes exercised by at least one check | how much of the green is real |
+Two rows say "not measured". That is the honest starting point, and the nightly environment is what fills them.
 
-The last one is the one I do not measure yet, and the one `ddtrace` taught me to want.
-
-One more: a developer who is 50% faster does not make a team 50% faster if the change then waits three days for a meeting. I wrote about that in [AI Makes Developers Faster. Does It Make the Team Faster?](/posts/ai-makes-developers-faster-does-it-make-the-team-faster/)
+And a developer who is 50% faster does not make a team 50% faster if the change then waits three days for a meeting. I wrote about that in [AI Makes Developers Faster. Does It Make the Team Faster?](/posts/ai-makes-developers-faster-does-it-make-the-team-faster/)
 
 ## Conclusion
 
-Are we ready? **It can be done, now.** An application is being kept up to date and receiving features through agents, from a laptop and from a pipeline, with cents of model cost and minutes of lead time. It will get easier: better models, better tooling, less plumbing to write yourself.
+Are we ready? **It can be done now.** An application is being kept up to date and receiving features through agents, with cents of model cost and minutes of lead time. It will get easier: better models, better tooling, less plumbing to write yourself.
 
 But the model is not what makes it possible. These do:
 
-- an ephemeral environment that runs the real artifact before the merge
+- an ephemeral environment for every change
 - deterministic gates, and an automatic way back
 - infrastructure written down so that a person and an agent can both change it
 - objective indicators, from a stable environment with real or realistic traffic
 
-The first three I have, with holes. The fourth is the next job.
+The first three exist today. The fourth is the next job, and it is where the real work is.
 
 ## Reflections
 
-**What is still missing?**
-
-- The post-merge cluster test must come before the tag bump.
-- The Helm chart must be installed in the ephemeral cluster. Even the two test environments disagree today: one runs PostgreSQL 19, the other PostgreSQL 18.
-- Notes from SRE and security oblige nobody. The best finding of that night is a comment in a closed PR.
-- One model for every role. A second developer with the same model shares the same blind spots. I looked at this from another angle in [MAGI](/posts/magi-a-risk-reduction-system-inside-an-agentic-loop/).
-- This is one small app, in a homelab, with one owner. No team, no compliance, no customers. Everything here says it **can** work, nothing here says what it costs to make an organisation accept it.
+**What is still missing?** The product-level proof: a nightly environment, traffic, automatic rollback on metrics. And this is one small app, in a homelab, with one owner. No team, no compliance, no customers. It says the model **can** work, not what it costs to make an organisation accept it.
 
 If I had to give one piece of advice: do not start from the agent. Start from the question "how would I know that this release is broken, without reading it?". When you can answer that, you are ready.
 
-For the earlier chapters: [Git on AI Steroids](/posts/github-agentic-workflows-git-on-ai-steroids/) on the first workflows, and [AI Agentic Development Changes Who Builds Software](/posts/ai-agentic-development-changes-who-builds-software-and-thats-an-infrastructure-problem/) on the platform question.
+For the earlier chapters: [Git on AI Steroids](/posts/github-agentic-workflows-git-on-ai-steroids/) on the first workflows, [MAGI](/posts/magi-a-risk-reduction-system-inside-an-agentic-loop/) on reducing risk inside the loop, and [AI Agentic Development Changes Who Builds Software](/posts/ai-agentic-development-changes-who-builds-software-and-thats-an-infrastructure-problem/) on the platform question.
