@@ -15,6 +15,9 @@ tags:
   - devsecops
   - code review
   - homelab
+featuredImage: /images/are-we-ready-for-agentic-development/featured.jpg
+images:
+  - /images/are-we-ready-for-agentic-development/featured.jpg
 ---
 ### Table of Contents
 
