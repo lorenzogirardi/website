@@ -30,6 +30,8 @@ images:
   * What the history says
   * Release: we stopped reading the code
   * The app is half of it: the infrastructure
+    * The whole picture
+    * The method: documentation the agent can operate on
     * Working from the laptop
     * Asana: the backlog that both can edit
   * The next environment: nightly
@@ -408,7 +410,40 @@ One application, synced and healthy for the whole period, every spike in "sync o
 
 ## The app is half of it: the infrastructure
 
-An app that evolves by itself is not useful if the platform under it lives in somebody's head. If agents have to help change the platform too, the platform must be **readable**.
+The plan for agentic development has two halves. One is the application and its pipeline, described above. The other is the platform under it. An app that evolves by itself is not useful if that platform lives in somebody's head: if agents have to help change it, it must be **readable**.
+
+### The whole picture
+
+{{< mermaid >}}
+flowchart TD
+    I[Intent - a person decides what changes]
+    subgraph APP[Application half]
+        A1[Agents write and review] --> A2[Pipeline and ephemeral env] --> A3[Argo CD releases]
+    end
+    subgraph INF[Infrastructure half]
+        P1[Agent reads the documentation] --> P2[Plan, verify, rollback] --> P3[Change and docs updated]
+    end
+    I --> A1
+    I --> P1
+    P3 -->|platform the app runs on| A2
+    A3 --> N[Nightly env - next]
+    P3 -.later.-> N
+    N --> Q[Quality metrics]
+    Q --> I
+{{< /mermaid >}}
+
+| | Application | Infrastructure |
+|---|---|---|
+| Who starts a change | a person, or a bot | a person |
+| What the agent reads | code and tests | documentation and the live system |
+| Gate | pipeline and ephemeral environment | plan, verification, rollback, person |
+| Release | Argo CD from git | applied step by step from the laptop |
+| Record | pull request | project, decision record, reference |
+| Autonomy today | merges on its own | acts only when asked |
+
+### The method: documentation the agent can operate on
+
+I described this method in detail in [Active Documentation](/posts/active-documentation-multi-site-homelab-ai-reads-docs-not-code/): layout, templates, runbooks, status file, migrations. Here is the part that matters for the plan.
 
 My infrastructure lives in a private repository: several sites, k3s clusters, a VPN overlay, monitoring, backups. I operate it with Claude Code, and an in-cluster investigator reads it when something breaks. The method is very specific, because "write docs" is not a method.
 
@@ -461,7 +496,7 @@ The method shows on real changes, all recorded as projects in the repository:
 
 The boundary is explicit too: agents merge **application** code without me. They do not change my network without me. Autonomy is granted per layer, not all at once.
 
-The longer story is in [Active Documentation](/posts/active-documentation-multi-site-homelab-ai-reads-docs-not-code/), and the base images that keep rebuilding under the app are in [Patch Once, Rebuild Everywhere](/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/).
+The base images that keep rebuilding under the app are in [Patch Once, Rebuild Everywhere](/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/).
 
 ### Working from the laptop
 
@@ -496,7 +531,7 @@ What the laptop gives to the agent, and what it keeps:
 | Command audit on the hosts | a second record that does not trust the agent's own log |
 | Pre-approved command list | routine reads run, the rest asks |
 
-The result is a repository with a readable history. Of its 300 commits, 289 carry Claude as co-author. Each message says what changed **and how it was verified**.
+The result is a repository with a readable history. Of its 300 commits, 289 carry Claude as co-author. Most messages say what changed **and how it was verified**.
 
 ![Commit history of the infrastructure repository with descriptive, verified changes](/images/are-we-ready-for-agentic-development/infrastructure-commits.jpg)
 
