@@ -48,6 +48,7 @@ featuredImage: /images/sherlock-holmes-in-a-bottle/featured.jpg
     * Why the bridge draws it
     * Two sources of data
     * The function that draws it
+  * Giving Holmes the network
   * Security considerations
   * Conclusion
   * Reflections
@@ -731,6 +732,35 @@ Lines are anti-aliased by measuring, for every pixel near a segment, the distanc
 ![Telegram chart](/images/sherlock-holmes-in-a-bottle/holmes-telegram-chart.png)
 
 The limits are the ones you would expect. The picture is a snapshot, not a live panel: to refresh it you ask again. Names are only in the caption, three charts per answer at most, and a block that is not valid JSON stays on screen as code, so a bad answer is visible instead of silently dropped.
+
+## Giving Holmes the network
+
+The same idea works beyond the cluster and the pipelines. [runZero](https://www.runzero.com/) keeps the inventory of my home network, and Holmes can read it. The same goes for anything else: if it has an API and a token that is allowed to read it, Holmes can be plugged into it.
+
+No add-on this time, the generic `http` toolset is enough:
+
+```yaml
+toolsets:
+  runzero:
+    type: http
+    enabled: true
+    description: runZero network asset inventory, read only
+    llm_instructions: |
+      Use this tool for what runZero discovered on the network: devices, open ports, software, Wi-Fi networks.
+      Base URL https://console.runzero.com/api/v1.0/export/org. GET /assets.json, /services.json, /sites.json, /wireless.json.
+    config:
+      endpoints:
+        - hosts: ["https://console.runzero.com"]
+          paths: ["/api/v1.0/export/org/*"]
+          methods: ["GET"]
+          auth:
+            type: bearer
+            token: "{{ env.RUNZERO_EXPORT_TOKEN }}"
+```
+
+The token is a read-only one, kept in a Secret like the other keys. Then I just ask from the phone: *write in english, check critical in runzero*.
+
+![Telegram: Holmes reports the critical findings of runZero](/images/sherlock-holmes-in-a-bottle/holmes-runzero-critical.jpg)
 
 ## Security considerations
 
