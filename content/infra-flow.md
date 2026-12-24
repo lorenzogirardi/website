@@ -177,7 +177,7 @@ flowchart LR
 
 ## izanagi - k3s v1.37.2 Cluster (Casa)
 
-Single-node k3s on VM/madara. Cilium CNI + Hubble, Traefik ingress, cert-manager, VictoriaMetrics stack. Hosts SSO (Keycloak), object storage (MinIO), Argo Workflows, WireGuard, cloudflared tunnel, Cloudflare GraphQL exporter (edge/tunnel metrics on the free plan).
+Single-node k3s on VM/madara. Cilium CNI + Hubble, Traefik ingress, cert-manager, VictoriaMetrics stack. Hosts SSO (Keycloak), Argo Workflows, WireGuard, cloudflared tunnel, Cloudflare GraphQL exporter (edge/tunnel metrics on the free plan).
 
 {{< mermaid >}}
 flowchart TB
@@ -210,14 +210,12 @@ flowchart TB
             ARGO[Argo WF v3.6.18]:::ns
             APACHERR[web services]:::ns
             GUAC[Guacamole + guacd]:::ns
-            IMGPROXY[imgproxy]:::ns
             REDIS[Redis + Webdis]:::ns
             POSTFIX[Postfix NP 30025]:::ns
             PYTBAK[pytbak APM]:::ns
         end
 
         subgraph DATA_NS[data]
-            MINIO[MinIO S3]:::data
             PGSHARED[PostgreSQL shared]:::data
         end
 
