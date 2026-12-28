@@ -1,6 +1,6 @@
 ---
 title: "Sherlock Holmes in a Bottle: HolmesGPT on k3s, an AI SRE that texts me on Telegram"
-date: 2026-11-07
+date: 2026-12-28
 draft: false
 description: "How I installed HolmesGPT in a single-node k3s cluster, wired it to Telegram both ways, and let it check the cluster and the rest of the house for me."
 tags:
