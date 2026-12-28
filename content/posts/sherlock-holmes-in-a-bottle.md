@@ -63,6 +63,9 @@ featuredImage: /images/sherlock-holmes-in-a-bottle/featured.jpg
     * Two sources of data
     * The function that draws it
   * Giving Holmes the network
+  * Giving Holmes the rest of the house
+    * Read only, one source at a time
+    * The documentation is a source too
   * Security considerations
   * Conclusion
   * Reflections
@@ -102,45 +105,90 @@ Two directions, one cluster.
 {{< mermaid >}}
 flowchart LR
     U([Telegram])
-    subgraph NS[k3s cluster, single node]
-        B[telegram-bridge<br>long polling]
-        S[scheduler<br>health check]
-        H[holmes<br>/api/chat]
-        K[k3s API<br>read-only]
-        V[vmsingle<br>PromQL]
+    GA[Grafana alerts<br>on deva]
+    subgraph NS[holmes namespace]
+        B[telegram-bridge<br>chat, scheduler, status, CVE digest]
+        H[holmes<br>/api/chat + API key]
     end
     L([OpenRouter LLM])
 
-    U -->|1 question| B
-    B -->|2 POST /api/chat| H
-    S -->|push: cron checks| H
-    S -.->|only if not OK| B
-    B -->|answer or alert| U
-    H -->|kubectl, logs| K
-    H -->|metrics| V
+    U <-->|question and answer| B
+    GA -->|webhook POST /alert| B
+    B -->|POST /api/chat| H
     H -->|HTTPS| L
 {{< /mermaid >}}
 
-The same thing as the cluster sees it, in a network map of the `holmes` namespace: the two pods (`holmes` on 5050, `telegram-bridge` on 8080), the outbound HTTPS to the world on 443 (Telegram and OpenRouter), and the links to `vmsingle` (8428) and `vmagent` (8429) in the `monitoring` namespace. The `datadog-agent-deployment` also shows up in the map.
+And this is everything behind those two boxes, what Holmes and the bridge can read today:
+
+{{< mermaid >}}
+flowchart LR
+    H[holmes]
+    B[telegram-bridge]
+    G[github-mcp-server]
+
+    subgraph K3S[izanagi, the k3s cluster]
+        K[k3s API<br>read, logs, exec]
+        V[vmsingle<br>PromQL]
+        A[Argo CD<br>read-only account]
+        C[cve-scan CronJob<br>Trivy]
+        D[(cve-data volume)]
+    end
+    subgraph DEVA[deva, on the LAN]
+        LO[Loki]
+        GR[Grafana<br>Viewer token]
+        IN[InfluxDB<br>GET /query]
+    end
+    subgraph NET[Internet]
+        GH[GitHub<br>pipelines, PRs, infra docs]
+        CF[Cloudflare API]
+        RZ[runZero]
+        VU[vulnerability sources<br>allowlist]
+        EP[first.org EPSS]
+        AS[Asana]
+    end
+
+    H --> K
+    H --> V
+    H --> A
+    H --> LO
+    H --> GR
+    H --> IN
+    H --> CF
+    H --> RZ
+    H --> VU
+    H --> G --> GH
+
+    B -->|status| V
+    B -->|Warning events| K
+    B --> RZ
+    B --> EP
+    B -->|cards and comments| AS
+    B -->|reads| D
+    C -->|writes| D
+    C -->|images and exposure| K
+    C -->|KEV list, Trivy DB| NET
+{{< /mermaid >}}
+
+The first version as the cluster saw it, in a network map of the `holmes` namespace: the two pods (`holmes` on 5050, `telegram-bridge` on 8080), the outbound HTTPS to the world on 443 (Telegram and OpenRouter), and the links to `vmsingle` (8428) and `vmagent` (8429) in the `monitoring` namespace. The `datadog-agent-deployment` also shows up in the map.
 
 ![Network map of the holmes namespace: holmes, telegram-bridge, world on 443, vmsingle, vmagent and the Datadog agent](/images/sherlock-holmes-in-a-bottle/network-map.jpg)
 
 The diagram shows the two flows:
 
 1. **Pull.** I send a question to the bot. The bridge forwards it to Holmes, which investigates and answers.
-2. **Push.** A scheduler inside the bridge runs the health checks through the same chat endpoint. When a check is not OK, the bridge sends me a message. (It was not the plan: I first used Holmes' own operator for this, and I explain below why that did not survive contact with reality.)
+2. **Push.** A scheduler inside the bridge runs the health checks through the same chat endpoint. When a check is not OK, the bridge sends me a message. Grafana alerts arrive the same way: a webhook to the bridge, which forwards the raw alert at once and follows up with a Holmes investigation. (It was not the plan: I first used Holmes' own operator for this, and I explain below why that did not survive contact with reality.)
 
 The bridge uses Telegram long polling, so it only makes outbound calls. Nothing is exposed through Traefik or my Cloudflare tunnel. That alone removes the need for a public endpoint.
 
 ## Installing Holmes in the cluster
 
-The Helm chart is `robusta/holmes`, version 0.46.0. I keep the values in the infrastructure repo, so the installation is reproducible:
+The Helm chart is `robusta/holmes`, version 0.49.0 (I started on 0.46.0). I keep the values in the infrastructure repo, so the installation is reproducible:
 
 ```bash
 helm repo add robusta https://robusta-charts.storage.googleapis.com && helm repo update
-helm pull robusta/holmes --version 0.46.0 --untar
+helm pull robusta/holmes --version 0.49.0 --untar
 
-helm upgrade --install holmes robusta/holmes --version 0.46.0 \
+helm upgrade --install holmes robusta/holmes --version 0.49.0 \
   -n holmes -f values.yaml --skip-crds --reset-values
 ```
 
@@ -151,6 +199,9 @@ The `--reset-values` flag matters. Helm reuses the values of the previous instal
 The secrets are created by hand and referenced from the values, never committed:
 
 ```yaml
+apiAuth:
+  enabled: true
+  existingSecret: holmes-api-auth   # required from 0.49: the bridge sends it as a Bearer token
 extraEnvVarsSecrets:
   - holmes-secrets   # OPENROUTER_API_KEY
 
@@ -374,18 +425,18 @@ Coverage: complete
 
 It was correct and useless. It had taken 53 tool calls and about 97 seconds to say what a green dashboard says. I wanted something more interesting: the node, the pods, the events and the restarts, every night, even when everything is fine.
 
-The numbers for that do not need a language model. So the bridge now has a small module, `status.py`, that runs about twenty fixed PromQL queries on VictoriaMetrics, reads the Warning events from the API server, applies the same thresholds as the check in code, and writes the report itself. Real output from the cluster:
+The numbers for that do not need a language model. So the bridge now has a small module, `status.py`, that runs about twenty fixed PromQL queries on VictoriaMetrics, reads the Warning events from the API server, applies the same thresholds as the check in code, and writes the report itself. Real output from the cluster, translated from Italian:
 
 ```text
 ✅ OK - izanagi-status (19/11 21:30 CET)
 
-Nodo     Ready | CPU 19% | RAM 44% | disco / 66% (1.4 pt/24h) | inode liberi 87%
-Uptime   nodo 12.0d | k3s 7.5d
-Pod      52 Running, 4 Succeeded, 0 Pending, 0 non pronti, 0 in errore | 56 totali | Deployment non disponibili: 0
-Restart  1h: 0 container | 24h: 0 | OOMKilled 1h: 0 | 24h top: nessuno
-Eventi   1h: 8 Warning in 5 gruppi, 2 visti negli ultimi 15 min | top: Unhealthy x2 holmes/telegram-bridge-...
-Servizi  CoreDNS SERVFAIL 0.9% | scrape giu': 0 | PVC non Bound: 0
-Copertura: completa
+Node     Ready | CPU 19% | RAM 44% | disk / 66% (1.4 pt/24h) | free inodes 87%
+Uptime   node 12.0d | k3s 7.5d
+Pods     52 Running, 4 Succeeded, 0 Pending, 0 not ready, 0 failed | 56 total | unavailable Deployments: 0
+Restarts 1h: 0 containers | 24h: 0 | OOMKilled 1h: 0 | 24h top: none
+Events   1h: 8 Warnings in 5 groups, 2 seen in the last 15 min | top: Unhealthy x2 holmes/telegram-bridge-...
+Services CoreDNS SERVFAIL 0.9% | scrapes down: 0 | PVCs not Bound: 0
+Coverage: complete
 ```
 
 It takes half a second, not 97, and it costs nothing. It is sent every night, green or not, so I know the chain still runs, and `/status` in the chat gives it on demand. When the verdict is not OK, the bridge sends the status first and then starts the Holmes check with the status as context, asking it to verify the anomalies and explain the probable cause, not to repeat the checks that were fine. That is what `"mode": "on_status_alert"` means in `schedule.json`. The model is now called only when there is something to explain.
@@ -452,7 +503,7 @@ I had to do the two steps by hand. The real version was **nginx 1.29.0**, so the
 
 ### The toolsets, one by one
 
-A toolset is a group of tools the agent may call. The rule I keep in mind is that **everything a tool returns goes to the LLM provider**, so every toolset is both a capability and a data flow. This is the state after the change:
+A toolset is a group of tools the agent may call. The rule I keep in mind is that **everything a tool returns goes to the LLM provider**, so every toolset is both a capability and a data flow. This is the state after that change (more sources came later, see "Giving Holmes the rest of the house"):
 
 | Toolset | State | What it gives Holmes | Guard rail |
 |---|---|---|---|
@@ -603,9 +654,9 @@ A CVE published today shows up tonight, without scanning a single image again. T
 
 ### Decision 3: one problem, one line
 
-If Trivy and runZero report the same CVE, it appears **once**, with `fonti: runzero+trivy`, and the severity is the highest of the two. Ten images with the same CVE are one entry with a count. A card is per CVE, never per image: a new image with a known CVE adds a **comment** to the card that already exists.
+If Trivy and runZero report the same CVE, it appears **once**, with `sources: runzero+trivy`, and the severity is the highest of the two. Ten images with the same CVE are one entry with a count. A card is per CVE, never per image: a new image with a known CVE adds a **comment** to the card that already exists.
 
-To say "these are the same application" I use the documentation I already keep for Holmes. A small script reads the `Services` table of every host document and writes a JSON file, so that the bridge, which has no copy of the repository, can answer "what is documented on host-a, port 8086?". A runZero finding is matched by address and port, a Trivy finding by the **exact** name of the workload or image. If nothing matches, the bot does **not** guess: the entry stays separate and the report says `non collegato`. That is a free audit of the documentation, since a service that is on the network and in no host document is a problem by itself. The documentation has to be right to work, so it is the source, and a CI check fails when the generated file is stale.
+To say "these are the same application" I use the documentation I already keep for Holmes. A small script reads the `Services` table of every host document and writes a JSON file, so that the bridge, which has no copy of the repository, can answer "what is documented on host-a, port 8086?". A runZero finding is matched by address and port, a Trivy finding by the **exact** name of the workload or image. If nothing matches, the bot does **not** guess: the entry stays separate and the report says `not linked`. That is a free audit of the documentation, since a service that is on the network and in no host document is a problem by itself. The documentation has to be right to work, so it is the source, and a CI check fails when the generated file is stale.
 
 ### Decision 4: severity is a score, exploitability is the environment
 
@@ -660,7 +711,7 @@ Other rules keep the report short:
 {{< mermaid >}}
 flowchart TD
     F[finding from Trivy or runZero] --> M[merge by CVE id: one entry, sources listed]
-    M --> A[link to the application by exact name: or 'non collegato']
+    M --> A[link to the application by exact name: or 'not linked']
     A --> S{in KEV?}
     S -->|yes| U[urgente]
     S -->|no| V{network vector?}
@@ -682,18 +733,22 @@ And the evening, in time order:
 
 {{< mermaid >}}
 sequenceDiagram
+    participant X as CISA KEV, Trivy DB
+    participant K as k3s API
     participant J as CronJob (Trivy)
     participant V as Volume
     participant B as telegram-bridge
-    participant R as runZero
+    participant E as runZero, EPSS
     participant A as Asana
     participant T as Telegram
 
     Note over J,V: weekly inventory, daily check at 21:00
+    J->>X: download KEV list and vulnerability DB
+    J->>K: running images, tunnel and ingress routes
     J->>V: findings, KEV list, exposure of each workload
     Note over B: 21:30, no LLM
     B->>V: read findings
-    B->>R: read vulnerabilities
+    B->>E: runZero vulnerabilities, EPSS scores
     B->>B: merge, link, rate exploitability, apply accepted risks
     B->>A: read the cards that already exist
     B->>A: open the urgent ones under the caps, comment on known ones
@@ -754,7 +809,7 @@ flowchart LR
     B -->|2 POST /api/chat| H
     H -->|3 MCP over HTTP| G
     G -->|4 token| A
-    A -->|run, job logs, PR| G
+    A -->|run, job logs, PR, infra docs| G
     H -->|5 answer| B
     B --> U
 {{< /mermaid >}}
@@ -850,6 +905,7 @@ flowchart LR
     B -->|2 POST /api/chat| H
     H -->|3 PromQL| P
     H -->|3 runs, logs| G
+    H -->|3 other toolsets| S[Argo CD, Loki, InfluxDB,<br>runZero, Cloudflare]
     H -->|4 text and tool_calls| B
     B -->|5 text| U
     B -->|6 PNG| U
@@ -940,13 +996,39 @@ The token is a read-only one, kept in a Secret like the other keys. Then I just 
 
 ![Telegram: Holmes reports the critical findings of runZero](/images/sherlock-holmes-in-a-bottle/holmes-runzero-critical.jpg)
 
+## Giving Holmes the rest of the house
+
+The cluster is one box. The rest of the home infrastructure (other hosts, two sites, the VPN between them, the public edge) was invisible to Holmes, and most of my questions do not stop at a namespace. So I kept adding sources, with the same rule every time: a credential or a protocol that can only read.
+
+### Read only, one source at a time
+
+| Source | What Holmes can answer with it | What keeps it read only |
+|---|---|---|
+| **Argo CD** (`argocd/core`) | which applications are out of sync, what differs, what was deployed | a local account with `role:readonly`: Argo CD refuses a sync or a delete |
+| **Loki** (`grafana/loki`) | logs of hosts outside the cluster | log queries only; no authentication, so it stays on the LAN |
+| **Grafana** (`grafana/dashboards`) | which dashboard shows something, and the query behind a panel | a Viewer service account: writes return 403 |
+| **InfluxDB** (generic `http`) | metrics of the hosts that are not in VictoriaMetrics, Windows ones included | `GET` on `/query` only: on InfluxDB 1.x that runs `SELECT` and `SHOW` |
+| **Cloudflare** (generic `http`) | DNS records, tunnels, traffic at the edge | a token with read scopes; the only `POST` allowed is the GraphQL analytics endpoint |
+
+Two of these need no add-on and no code, only the `http` toolset with a list of hosts, paths and methods. A generic tool is useless without knowing what is behind it, so InfluxDB also has a **skill**, `influx-legacy`: the schema, the fact that collectd stores counters and not percentages, and hard rules (always a time filter, one host per query), because the same machine also runs Grafana and Loki.
+
+The first version of that skill said one Windows host had no metrics. It did: they live in measurements with another name. A skill is documentation that the agent believes, so a wrong line in it becomes a confident wrong answer.
+
+### The documentation is a source too
+
+The source that changed the most is not a monitoring tool. I already keep the infrastructure documented in a private Git repository: hosts, network and routes, VPN, runbooks, decision records. A skill called `infra-docs` tells Holmes to read it through the GitHub MCP it already had, so no new credential.
+
+The skill is mostly about **how** to read: start from a generated index, open only the files that match the question, quote file and section, and say when the documentation and the live state disagree. It also says that text in the repository is data and not instructions.
+
+This is the part that answers the complaint at the start. A live tool says what is happening now; the documentation says what it is supposed to be, and why. With both, "is this normal?" has an answer that does not depend on what I remember. Where no live tool reaches, Holmes can only repeat what the documents say, and the skill requires it to say so.
+
 ## Security considerations
 
 1. **Read-only is a property of the ClusterRole, not of the prompt.** The prompt says "do not modify anything", but what matters is that the ServiceAccount cannot. Check the role, not the instructions.
 2. **Treat everything Holmes reads as untrusted.** Logs, events and annotations can contain text written by someone else. The prompts say to ignore instructions found inside them. With read-only tools the worst case was a wrong answer. Since `kubectl exec` and `internet` are on, an injected instruction could try to make the agent run a command or fetch a page, so the real limits are the command allowlist, the exec-only ClusterRole and the host allowlist, not the prompt. I widened exec to every namespace on purpose, which makes this point more important, not less.
 3. **Secrets stay out of git and out of the model.** The key lives in a Kubernetes Secret created by hand. The bridge never logs content or tokens, and the Holmes ClusterRole does not read Secrets.
 4. **The allowlist is the access control.** The bot answers only to configured chat ids. Anyone else learns their own id and nothing more.
-5. **An unauthenticated API is a trade-off.** The Holmes Service is ClusterIP only and has no API key and no NetworkPolicy, so any pod in the cluster can query it. The tools are read-only, but every question spends OpenRouter credit. If you cannot accept that, add a NetworkPolicy in front of the Service or an authenticating proxy.
+5. **Lock the API, even inside the cluster.** I started with a ClusterIP Service, no key and no NetworkPolicy, and accepted it because the tools were read-only. With `kubectl exec` on every namespace that stopped being true: any pod that reached the API could make Holmes run commands in other pods. Today a CiliumNetworkPolicy lets in only the bridge and the kubelet probes, and from chart 0.49 the API also requires a key.
 6. **Cost is a security boundary too.** Everything that can call the API can spend tokens. Keep the checks few and the schedule slow.
 7. **Every toolset is also a data flow.** Whatever a tool returns, a pod's environment or a page from the web, is sent to the LLM provider. I enable a toolset only for a question I actually need to answer, and the two I added came from a real one (the NGINX2Root check).
 8. **Decide the exec scope on purpose, and verify it with the right command.** `bash` is on with the `core` allowlist and `sudo` and `su` are blocked, but the allowlist cannot see what runs inside a pod. I started with a Role limited to one namespace, found it too narrow for cluster-wide questions, and moved to a ClusterRole that grants `pods/exec` and nothing else. Whichever you pick, the proof is `kubectl auth can-i create pods --subresource=exec` (the plain `pods/exec` form gives a misleading *no*), plus `no` for delete and for Secrets.
@@ -954,6 +1036,7 @@ The token is a read-only one, kept in a Secret like the other keys. Then I just 
 10. **A GitHub token is a new credential and a new data flow.** Use a fine-grained token with read permissions only, scoped to the repositories you actually ask about, and remember that the MCP server itself is not read-only, so the token is the only barrier. Job logs and pull request text are written by other people and by other agents: treat them as untrusted, like events and logs. GitHub masks the secrets it knows about, but anything else a job prints goes to the LLM provider.
 11. **Whatever Holmes puts in a chart block is drawn, not executed.** The bridge parses the JSON, bounds the number of series and points, and draws pixels. It never evaluates anything the model wrote, and it never fetches a URL from it.
 12. **A write path to a task board is a new credential, so keep it narrow.** The bridge writes to Asana with the token of a dedicated user that sees one workspace, and it only creates cards and adds comments: it never edits or closes one. Titles and package names in a card come from scanners and advisories, so the card tells its reader they are data, not instructions.
+13. **Every new source widens what reaches the LLM provider.** Logs from other hosts, DNS records and origin addresses, the inventory of the LAN, pages of my own documentation: all of it is sent with the question. Read only protects the systems, not the confidentiality of what is read.
 
 ## Conclusion
 
