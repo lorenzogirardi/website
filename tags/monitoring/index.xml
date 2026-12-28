@@ -1,25 +1,4 @@
-<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Monitoring - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/monitoring/</link><description>Monitoring - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Fri, 18 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/monitoring/" rel="self" type="application/rss+xml"/><item><title>Replacing LiteLLM and Langfuse with a Single Bifrost Pod</title><link>https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/</link><pubDate>Fri, 18 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/</guid><description><![CDATA[<div class="featured-image">
-                <img src="/images/replacing-litellm-and-langfuse-with-bifrost/featured.jpg" referrerpolicy="no-referrer">
-            </div><p>Here we are.</p>
-<p>Another gateway, another migration. This time it is the LLM gateway in my Milano lab, the one that sits between my clients and a small ARM box that runs Qwen on the CPU. It was <strong>LiteLLM</strong>, with <strong>PostgreSQL</strong>, <strong>Redis</strong> and a whole <strong>Langfuse</strong> stack next to it. Now it is one <strong>Bifrost</strong> pod with a SQLite file on a 1 Gi volume.</p>
-<p>I did not do this because LiteLLM is bad. I did it because I looked at what I was actually using, and it was not much.</p>]]></description></item><item><title>Who Is My Pod Talking To? Per-Peer Network Visibility with a Sidecar</title><link>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</guid><description><![CDATA[<div class="featured-image">
-                <img src="/images/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/featured.png" referrerpolicy="no-referrer">
-            </div><h3 id="table-of-contents">Table of Contents</h3>
-<ul>
-<li>Introduction</li>
-<li>The Problem</li>
-<li>What nstats Does</li>
-<li>How It Works</li>
-<li>Names, Not Numbers</li>
-<li>What You Get in Grafana</li>
-<li>Footprint and Security</li>
-<li>What It Taught Me</li>
-<li>Conclusion</li>
-<li>Reflections</li>
-</ul>
-<p>Here we are, with another weird sidecar container.</p>
-<h2 id="introduction">Introduction</h2>
-<p>Every Kubernetes dashboard I have ever opened shows the same two lines for a pod: network in and network out. Nice lines. Completely useless the moment someone asks the only question that matters: <strong>where is that traffic going?</strong></p>]]></description></item><item><title>Sherlock Holmes in a Bottle: HolmesGPT on k3s, an AI SRE that texts me on Telegram</title><link>https://www.k8s.it/posts/sherlock-holmes-in-a-bottle/</link><pubDate>Sat, 07 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/sherlock-holmes-in-a-bottle/</guid><description><![CDATA[<div class="featured-image">
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Monitoring - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/monitoring/</link><description>Monitoring - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Mon, 28 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/monitoring/" rel="self" type="application/rss+xml"/><item><title>Sherlock Holmes in a Bottle: HolmesGPT on k3s, an AI SRE that texts me on Telegram</title><link>https://www.k8s.it/posts/sherlock-holmes-in-a-bottle/</link><pubDate>Mon, 28 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/sherlock-holmes-in-a-bottle/</guid><description><![CDATA[<div class="featured-image">
                 <img src="/images/sherlock-holmes-in-a-bottle/featured.jpg" referrerpolicy="no-referrer">
             </div><h3 id="table-of-contents">Table of Contents</h3>
 <ul>
@@ -95,7 +74,28 @@
 <li>Security considerations</li>
 <li>Conclusion</li>
 </ul>
-<p>Here we are, again with a Saturday spent on the same node.</p>]]></description></item><item><title>Active Documentation: How I Run a Multi-Site Homelab by Letting AI Read the Docs, Not the Code</title><link>https://www.k8s.it/posts/active-documentation-multi-site-homelab-ai-reads-docs-not-code/</link><pubDate>Sat, 26 Sep 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/active-documentation-multi-site-homelab-ai-reads-docs-not-code/</guid><description><![CDATA[<div class="featured-image">
+<p>Here we are, again with a Saturday spent on the same node.</p>]]></description></item><item><title>Replacing LiteLLM and Langfuse with a Single Bifrost Pod</title><link>https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/</link><pubDate>Fri, 18 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/</guid><description><![CDATA[<div class="featured-image">
+                <img src="/images/replacing-litellm-and-langfuse-with-bifrost/featured.jpg" referrerpolicy="no-referrer">
+            </div><p>Here we are.</p>
+<p>Another gateway, another migration. This time it is the LLM gateway in my Milano lab, the one that sits between my clients and a small ARM box that runs Qwen on the CPU. It was <strong>LiteLLM</strong>, with <strong>PostgreSQL</strong>, <strong>Redis</strong> and a whole <strong>Langfuse</strong> stack next to it. Now it is one <strong>Bifrost</strong> pod with a SQLite file on a 1 Gi volume.</p>
+<p>I did not do this because LiteLLM is bad. I did it because I looked at what I was actually using, and it was not much.</p>]]></description></item><item><title>Who Is My Pod Talking To? Per-Peer Network Visibility with a Sidecar</title><link>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</guid><description><![CDATA[<div class="featured-image">
+                <img src="/images/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/featured.png" referrerpolicy="no-referrer">
+            </div><h3 id="table-of-contents">Table of Contents</h3>
+<ul>
+<li>Introduction</li>
+<li>The Problem</li>
+<li>What nstats Does</li>
+<li>How It Works</li>
+<li>Names, Not Numbers</li>
+<li>What You Get in Grafana</li>
+<li>Footprint and Security</li>
+<li>What It Taught Me</li>
+<li>Conclusion</li>
+<li>Reflections</li>
+</ul>
+<p>Here we are, with another weird sidecar container.</p>
+<h2 id="introduction">Introduction</h2>
+<p>Every Kubernetes dashboard I have ever opened shows the same two lines for a pod: network in and network out. Nice lines. Completely useless the moment someone asks the only question that matters: <strong>where is that traffic going?</strong></p>]]></description></item><item><title>Active Documentation: How I Run a Multi-Site Homelab by Letting AI Read the Docs, Not the Code</title><link>https://www.k8s.it/posts/active-documentation-multi-site-homelab-ai-reads-docs-not-code/</link><pubDate>Sat, 26 Sep 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/active-documentation-multi-site-homelab-ai-reads-docs-not-code/</guid><description><![CDATA[<div class="featured-image">
                 <img src="/images/active-documentation-multi-site-homelab-ai-reads-docs-not-code/featured.jpg" referrerpolicy="no-referrer">
             </div><h3 id="table-of-contents">Table of Contents</h3>
 <ul>

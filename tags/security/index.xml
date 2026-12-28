@@ -1,42 +1,4 @@
-<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Security - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/security/</link><description>Security - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Fri, 27 Nov 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/security/" rel="self" type="application/rss+xml"/><item><title>Who Is My Pod Talking To? Per-Peer Network Visibility with a Sidecar</title><link>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</guid><description><![CDATA[<div class="featured-image">
-                <img src="/images/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/featured.png" referrerpolicy="no-referrer">
-            </div><h3 id="table-of-contents">Table of Contents</h3>
-<ul>
-<li>Introduction</li>
-<li>The Problem</li>
-<li>What nstats Does</li>
-<li>How It Works</li>
-<li>Names, Not Numbers</li>
-<li>What You Get in Grafana</li>
-<li>Footprint and Security</li>
-<li>What It Taught Me</li>
-<li>Conclusion</li>
-<li>Reflections</li>
-</ul>
-<p>Here we are, with another weird sidecar container.</p>
-<h2 id="introduction">Introduction</h2>
-<p>Every Kubernetes dashboard I have ever opened shows the same two lines for a pod: network in and network out. Nice lines. Completely useless the moment someone asks the only question that matters: <strong>where is that traffic going?</strong></p>]]></description></item><item><title>Patch Once, Rebuild Everywhere: A Distroless Base Image Pipeline</title><link>https://www.k8s.it/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/</link><pubDate>Sat, 21 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/</guid><description><![CDATA[<div class="featured-image">
-                <img src="/images/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/featured.jpg" referrerpolicy="no-referrer">
-            </div><h3 id="table-of-contents">Table of Contents</h3>
-<ul>
-<li>The Problem: N containers, one CVE</li>
-<li>What I Had</li>
-<li>Naaa&hellip; the alternatives</li>
-<li>The Idea: Layers That Patch Themselves</li>
-<li>Building a Distroless Base Without Google</li>
-<li>The Single Source of Versions</li>
-<li>The Cascade</li>
-<li>Trivy as the Gate</li>
-<li>Who Keeps It Alive: Renovate and the Agents</li>
-<li>The Test: pytbak on the New Base</li>
-<li>What Broke on the Way</li>
-<li>Security Considerations</li>
-<li>Monitoring and Observability</li>
-<li>Conclusion</li>
-<li>Reflections</li>
-</ul>
-<p>Here we are.</p>
-<p>Last week I scanned <code>pytbak</code>, my debug/test API, with Trivy. The release I had been running for a long time, <code>lgirardi/pytbak:v2.0.3</code>, sat on Debian 12.9 and the report said <strong>842 vulnerabilities, 16 of them CRITICAL</strong>. So I did the obvious thing: I updated. New release, <code>v2.0.425</code>, rebuilt on the current public <code>python:3.15.2-slim</code> (Debian 13.7). The count dropped to <strong>444, 4 of them CRITICAL</strong>. Better, and still not good.</p>]]></description></item><item><title>Sherlock Holmes in a Bottle: HolmesGPT on k3s, an AI SRE that texts me on Telegram</title><link>https://www.k8s.it/posts/sherlock-holmes-in-a-bottle/</link><pubDate>Sat, 07 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/sherlock-holmes-in-a-bottle/</guid><description><![CDATA[<div class="featured-image">
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Security - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/security/</link><description>Security - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Mon, 28 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/security/" rel="self" type="application/rss+xml"/><item><title>Sherlock Holmes in a Bottle: HolmesGPT on k3s, an AI SRE that texts me on Telegram</title><link>https://www.k8s.it/posts/sherlock-holmes-in-a-bottle/</link><pubDate>Mon, 28 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/sherlock-holmes-in-a-bottle/</guid><description><![CDATA[<div class="featured-image">
                 <img src="/images/sherlock-holmes-in-a-bottle/featured.jpg" referrerpolicy="no-referrer">
             </div><h3 id="table-of-contents">Table of Contents</h3>
 <ul>
@@ -112,7 +74,45 @@
 <li>Security considerations</li>
 <li>Conclusion</li>
 </ul>
-<p>Here we are, again with a Saturday spent on the same node.</p>]]></description></item><item><title>AI Makes Developers Faster. Does It Make the Team Faster?</title><link>https://www.k8s.it/posts/ai-makes-developers-faster-does-it-make-the-team-faster/</link><pubDate>Fri, 09 Oct 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/ai-makes-developers-faster-does-it-make-the-team-faster/</guid><description><![CDATA[<div class="featured-image">
+<p>Here we are, again with a Saturday spent on the same node.</p>]]></description></item><item><title>Who Is My Pod Talking To? Per-Peer Network Visibility with a Sidecar</title><link>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/</guid><description><![CDATA[<div class="featured-image">
+                <img src="/images/who-is-my-pod-talking-to-per-peer-network-visibility-with-a-sidecar/featured.png" referrerpolicy="no-referrer">
+            </div><h3 id="table-of-contents">Table of Contents</h3>
+<ul>
+<li>Introduction</li>
+<li>The Problem</li>
+<li>What nstats Does</li>
+<li>How It Works</li>
+<li>Names, Not Numbers</li>
+<li>What You Get in Grafana</li>
+<li>Footprint and Security</li>
+<li>What It Taught Me</li>
+<li>Conclusion</li>
+<li>Reflections</li>
+</ul>
+<p>Here we are, with another weird sidecar container.</p>
+<h2 id="introduction">Introduction</h2>
+<p>Every Kubernetes dashboard I have ever opened shows the same two lines for a pod: network in and network out. Nice lines. Completely useless the moment someone asks the only question that matters: <strong>where is that traffic going?</strong></p>]]></description></item><item><title>Patch Once, Rebuild Everywhere: A Distroless Base Image Pipeline</title><link>https://www.k8s.it/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/</link><pubDate>Sat, 21 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/</guid><description><![CDATA[<div class="featured-image">
+                <img src="/images/patch-once-rebuild-everywhere-a-distroless-base-image-pipeline/featured.jpg" referrerpolicy="no-referrer">
+            </div><h3 id="table-of-contents">Table of Contents</h3>
+<ul>
+<li>The Problem: N containers, one CVE</li>
+<li>What I Had</li>
+<li>Naaa&hellip; the alternatives</li>
+<li>The Idea: Layers That Patch Themselves</li>
+<li>Building a Distroless Base Without Google</li>
+<li>The Single Source of Versions</li>
+<li>The Cascade</li>
+<li>Trivy as the Gate</li>
+<li>Who Keeps It Alive: Renovate and the Agents</li>
+<li>The Test: pytbak on the New Base</li>
+<li>What Broke on the Way</li>
+<li>Security Considerations</li>
+<li>Monitoring and Observability</li>
+<li>Conclusion</li>
+<li>Reflections</li>
+</ul>
+<p>Here we are.</p>
+<p>Last week I scanned <code>pytbak</code>, my debug/test API, with Trivy. The release I had been running for a long time, <code>lgirardi/pytbak:v2.0.3</code>, sat on Debian 12.9 and the report said <strong>842 vulnerabilities, 16 of them CRITICAL</strong>. So I did the obvious thing: I updated. New release, <code>v2.0.425</code>, rebuilt on the current public <code>python:3.15.2-slim</code> (Debian 13.7). The count dropped to <strong>444, 4 of them CRITICAL</strong>. Better, and still not good.</p>]]></description></item><item><title>AI Makes Developers Faster. Does It Make the Team Faster?</title><link>https://www.k8s.it/posts/ai-makes-developers-faster-does-it-make-the-team-faster/</link><pubDate>Fri, 09 Oct 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/ai-makes-developers-faster-does-it-make-the-team-faster/</guid><description><![CDATA[<div class="featured-image">
                 <img src="/images/ai-makes-developers-faster-does-it-make-the-team-faster/featured.jpg" referrerpolicy="no-referrer">
             </div><h3 id="table-of-contents">Table of Contents</h3>
 <ul>

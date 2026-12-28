@@ -1,4 +1,80 @@
-<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Ai - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/ai/</link><description>Ai - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Fri, 18 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/ai/" rel="self" type="application/rss+xml"/><item><title>Replacing LiteLLM and Langfuse with a Single Bifrost Pod</title><link>https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/</link><pubDate>Fri, 18 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/</guid><description><![CDATA[<div class="featured-image">
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Ai - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/ai/</link><description>Ai - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Mon, 28 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/ai/" rel="self" type="application/rss+xml"/><item><title>Sherlock Holmes in a Bottle: HolmesGPT on k3s, an AI SRE that texts me on Telegram</title><link>https://www.k8s.it/posts/sherlock-holmes-in-a-bottle/</link><pubDate>Mon, 28 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/sherlock-holmes-in-a-bottle/</guid><description><![CDATA[<div class="featured-image">
+                <img src="/images/sherlock-holmes-in-a-bottle/featured.jpg" referrerpolicy="no-referrer">
+            </div><h3 id="table-of-contents">Table of Contents</h3>
+<ul>
+<li>The day the node fell over</li>
+<li>Why HolmesGPT?</li>
+<li>The architecture</li>
+<li>Installing Holmes in the cluster
+<ul>
+<li>Values and toolsets</li>
+<li>The model</li>
+</ul>
+</li>
+<li>The Telegram bridge</li>
+<li>Health checks: Holmes talks first
+<ul>
+<li>The check</li>
+<li>Making the output readable: severity levels</li>
+<li>Where the scheduler lives</li>
+<li>Writing your own</li>
+<li>From five checks to one</li>
+<li>A status that costs no tokens</li>
+</ul>
+</li>
+<li>Watching the watcher</li>
+<li>What the first runs found</li>
+<li>Giving Holmes hands, carefully
+<ul>
+<li>The toolsets, one by one</li>
+<li>Exec: first one namespace, then all</li>
+<li>Before and after: the nginx question</li>
+</ul>
+</li>
+<li>Asking about a CVE from my phone</li>
+<li>From asking to being told: a CVE digest
+<ul>
+<li>The constraint that decides everything</li>
+<li>Decision 1: where the facts come from</li>
+<li>Decision 2: scan rarely what changes rarely</li>
+<li>Decision 3: one problem, one line</li>
+<li>Decision 4: severity is a score, exploitability is the environment</li>
+<li>Decision 5: decide per image, not per CVE</li>
+<li>Decision 6: accepted risks, with an expiry</li>
+<li>Decision 7: caps, so the backlog cannot grow</li>
+<li>The flow of decisions</li>
+<li>Decision 8: what the card says, and who closes it</li>
+<li>Decision 9: the scan reports on itself</li>
+<li>Trying it live</li>
+</ul>
+</li>
+<li>Giving Holmes the pipelines
+<ul>
+<li>Wiring it</li>
+<li>A broken pipeline, asked in plain words</li>
+<li>The same thing from my phone</li>
+<li>Asking with context</li>
+</ul>
+</li>
+<li>Charts in Telegram
+<ul>
+<li>Why the bridge draws it</li>
+<li>Two sources of data</li>
+<li>The function that draws it</li>
+</ul>
+</li>
+<li>Giving Holmes the network</li>
+<li>Giving Holmes the rest of the house
+<ul>
+<li>Read only, one source at a time</li>
+<li>The documentation is a source too</li>
+</ul>
+</li>
+<li>A day in Casa, asked from the phone</li>
+<li>Security considerations</li>
+<li>Conclusion</li>
+</ul>
+<p>Here we are, again with a Saturday spent on the same node.</p>]]></description></item><item><title>Replacing LiteLLM and Langfuse with a Single Bifrost Pod</title><link>https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/</link><pubDate>Fri, 18 Dec 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/</guid><description><![CDATA[<div class="featured-image">
                 <img src="/images/replacing-litellm-and-langfuse-with-bifrost/featured.jpg" referrerpolicy="no-referrer">
             </div><p>Here we are.</p>
 <p>Another gateway, another migration. This time it is the LLM gateway in my Milano lab, the one that sits between my clients and a small ARM box that runs Qwen on the CPU. It was <strong>LiteLLM</strong>, with <strong>PostgreSQL</strong>, <strong>Redis</strong> and a whole <strong>Langfuse</strong> stack next to it. Now it is one <strong>Bifrost</strong> pod with a SQLite file on a 1 Gi volume.</p>
@@ -130,83 +206,7 @@
 <li>Conclusion</li>
 <li>Appendix: mandatory gates</li>
 </ul>
-<p>Well, here we are again. After the <a href="/posts/autopsy-of-an-agentic-loop/" rel="">autopsy of the agentic loop</a> I wanted to see the engine on something bigger than a Python upgrade: a long, demanding change request, written by a human, in Italian, for a service that already exists. Not a toy, not a fix. A feature.</p>]]></description></item><item><title>Sherlock Holmes in a Bottle: HolmesGPT on k3s, an AI SRE that texts me on Telegram</title><link>https://www.k8s.it/posts/sherlock-holmes-in-a-bottle/</link><pubDate>Sat, 07 Nov 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/sherlock-holmes-in-a-bottle/</guid><description><![CDATA[<div class="featured-image">
-                <img src="/images/sherlock-holmes-in-a-bottle/featured.jpg" referrerpolicy="no-referrer">
-            </div><h3 id="table-of-contents">Table of Contents</h3>
-<ul>
-<li>The day the node fell over</li>
-<li>Why HolmesGPT?</li>
-<li>The architecture</li>
-<li>Installing Holmes in the cluster
-<ul>
-<li>Values and toolsets</li>
-<li>The model</li>
-</ul>
-</li>
-<li>The Telegram bridge</li>
-<li>Health checks: Holmes talks first
-<ul>
-<li>The check</li>
-<li>Making the output readable: severity levels</li>
-<li>Where the scheduler lives</li>
-<li>Writing your own</li>
-<li>From five checks to one</li>
-<li>A status that costs no tokens</li>
-</ul>
-</li>
-<li>Watching the watcher</li>
-<li>What the first runs found</li>
-<li>Giving Holmes hands, carefully
-<ul>
-<li>The toolsets, one by one</li>
-<li>Exec: first one namespace, then all</li>
-<li>Before and after: the nginx question</li>
-</ul>
-</li>
-<li>Asking about a CVE from my phone</li>
-<li>From asking to being told: a CVE digest
-<ul>
-<li>The constraint that decides everything</li>
-<li>Decision 1: where the facts come from</li>
-<li>Decision 2: scan rarely what changes rarely</li>
-<li>Decision 3: one problem, one line</li>
-<li>Decision 4: severity is a score, exploitability is the environment</li>
-<li>Decision 5: decide per image, not per CVE</li>
-<li>Decision 6: accepted risks, with an expiry</li>
-<li>Decision 7: caps, so the backlog cannot grow</li>
-<li>The flow of decisions</li>
-<li>Decision 8: what the card says, and who closes it</li>
-<li>Decision 9: the scan reports on itself</li>
-<li>Trying it live</li>
-</ul>
-</li>
-<li>Giving Holmes the pipelines
-<ul>
-<li>Wiring it</li>
-<li>A broken pipeline, asked in plain words</li>
-<li>The same thing from my phone</li>
-<li>Asking with context</li>
-</ul>
-</li>
-<li>Charts in Telegram
-<ul>
-<li>Why the bridge draws it</li>
-<li>Two sources of data</li>
-<li>The function that draws it</li>
-</ul>
-</li>
-<li>Giving Holmes the network</li>
-<li>Giving Holmes the rest of the house
-<ul>
-<li>Read only, one source at a time</li>
-<li>The documentation is a source too</li>
-</ul>
-</li>
-<li>A day in Casa, asked from the phone</li>
-<li>Security considerations</li>
-<li>Conclusion</li>
-</ul>
-<p>Here we are, again with a Saturday spent on the same node.</p>]]></description></item><item><title>Autopsy of an Agentic Loop (pt.1)</title><link>https://www.k8s.it/posts/autopsy-of-an-agentic-loop/</link><pubDate>Tue, 27 Oct 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/autopsy-of-an-agentic-loop/</guid><description><![CDATA[<div class="featured-image">
+<p>Well, here we are again. After the <a href="/posts/autopsy-of-an-agentic-loop/" rel="">autopsy of the agentic loop</a> I wanted to see the engine on something bigger than a Python upgrade: a long, demanding change request, written by a human, in Italian, for a service that already exists. Not a toy, not a fix. A feature.</p>]]></description></item><item><title>Autopsy of an Agentic Loop (pt.1)</title><link>https://www.k8s.it/posts/autopsy-of-an-agentic-loop/</link><pubDate>Tue, 27 Oct 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/autopsy-of-an-agentic-loop/</guid><description><![CDATA[<div class="featured-image">
                 <img src="/images/autopsy-of-an-agentic-loop/featured.jpg" referrerpolicy="no-referrer">
             </div><h3 id="table-of-contents">Table of Contents</h3>
 <ul>
