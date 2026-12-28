@@ -148,14 +148,13 @@
 <ul>
 <li>The check</li>
 <li>Making the output readable: severity levels</li>
-<li>Why the operator&rsquo;s checks did not work</li>
+<li>Where the scheduler lives</li>
 <li>Writing your own</li>
 <li>From five checks to one</li>
 <li>A status that costs no tokens</li>
 </ul>
 </li>
 <li>Watching the watcher</li>
-<li>Things that bit me</li>
 <li>What the first runs found</li>
 <li>Giving Holmes hands, carefully
 <ul>
@@ -177,8 +176,7 @@
 <li>Decision 7: caps, so the backlog cannot grow</li>
 <li>The flow of decisions</li>
 <li>Decision 8: what the card says, and who closes it</li>
-<li>Decision 9: when the scan itself breaks</li>
-<li>Two bugs the design caught</li>
+<li>Decision 9: the scan reports on itself</li>
 <li>Trying it live</li>
 </ul>
 </li>
@@ -187,7 +185,7 @@
 <li>Wiring it</li>
 <li>A broken pipeline, asked in plain words</li>
 <li>The same thing from my phone</li>
-<li>The question that was too vague</li>
+<li>Asking with context</li>
 </ul>
 </li>
 <li>Charts in Telegram
@@ -204,9 +202,9 @@
 <li>The documentation is a source too</li>
 </ul>
 </li>
+<li>A day in Casa, asked from the phone</li>
 <li>Security considerations</li>
 <li>Conclusion</li>
-<li>Reflections</li>
 </ul>
 <p>Here we are, again with a Saturday spent on the same node.</p>]]></description></item><item><title>Autopsy of an Agentic Loop (pt.1)</title><link>https://www.k8s.it/posts/autopsy-of-an-agentic-loop/</link><pubDate>Tue, 27 Oct 2026 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/autopsy-of-an-agentic-loop/</guid><description><![CDATA[<div class="featured-image">
                 <img src="/images/autopsy-of-an-agentic-loop/featured.jpg" referrerpolicy="no-referrer">
