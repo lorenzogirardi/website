@@ -182,13 +182,13 @@ The bridge uses Telegram long polling, so it only makes outbound calls. Nothing 
 
 ## Installing Holmes in the cluster
 
-The Helm chart is `robusta/holmes`, version 0.49.0 (I started on 0.46.0). I keep the values in the infrastructure repo, so the installation is reproducible:
+The Helm chart is `robusta/holmes`, version 0.50.0 (I started on 0.46.0). I keep the values in the infrastructure repo, so the installation is reproducible:
 
 ```bash
 helm repo add robusta https://robusta-charts.storage.googleapis.com && helm repo update
-helm pull robusta/holmes --version 0.49.0 --untar
+helm pull robusta/holmes --version 0.50.0 --untar
 
-helm upgrade --install holmes robusta/holmes --version 0.49.0 \
+helm upgrade --install holmes robusta/holmes --version 0.50.0 \
   -n holmes -f values.yaml --skip-crds --reset-values
 ```
 
