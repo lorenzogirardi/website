@@ -2111,9 +2111,9 @@ flowchart LR
     C -->|KEV list, Trivy DB| NET
 {{< /mermaid >}}
 
-The first version as the cluster saw it, in a network map of the `holmes` namespace: the two pods (`holmes` on 5050, `telegram-bridge` on 8080), the outbound HTTPS to the world on 443 (Telegram and OpenRouter), and the links to `vmsingle` (8428) and `vmagent` (8429) in the `monitoring` namespace. The `datadog-agent-deployment` also shows up in the map.
+The same thing as the cluster sees it, in a network map of the `holmes` namespace: the three pods (`holmes` on 5050, `telegram-bridge` on 8080, `github-mcp-server` on 8000), the outbound HTTPS to the world on 443, DNS to `kube-dns` on 53, and the link to `vmsingle` (8428) in the `monitoring` namespace. `vmagent` and the `datadog-agent-deployment` come in from outside the namespace, and so does the node itself (`host`).
 
-![Network map of the holmes namespace: holmes, telegram-bridge, world on 443, vmsingle, vmagent and the Datadog agent](/images/sherlock-holmes-in-a-bottle/network-map.jpg)
+![Network map of the holmes namespace: telegram-bridge, holmes and github-mcp-server, with world on 443, kube-dns, vmsingle, vmagent and the Datadog agent](/images/sherlock-holmes-in-a-bottle/network-map.jpg)
 
 The diagram shows the two flows:
 
@@ -2946,6 +2946,7 @@ The cluster is one box. The rest of the home infrastructure (other hosts, two si
 
 | Source | What Holmes can answer with it | What keeps it read only |
 |---|---|---|
+| **GitHub** (MCP server, see "Giving Holmes the pipelines") | workflow runs, job logs, pull requests, and the files of my infrastructure repository | a fine-grained token with read permissions only; the MCP server itself is not read only |
 | **Argo CD** (`argocd/core`) | which applications are out of sync, what differs, what was deployed | a local account with `role:readonly`: Argo CD refuses a sync or a delete |
 | **Loki** (`grafana/loki`) | logs of hosts outside the cluster | log queries only; no authentication, so it stays on the LAN |
 | **Grafana** (`grafana/dashboards`) | which dashboard shows something, and the query behind a panel | a Viewer service account: writes return 403 |
