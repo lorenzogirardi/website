@@ -198,6 +198,12 @@
 </ul>
 </li>
 <li>Giving Holmes the network</li>
+<li>Giving Holmes the rest of the house
+<ul>
+<li>Read only, one source at a time</li>
+<li>The documentation is a source too</li>
+</ul>
+</li>
 <li>Security considerations</li>
 <li>Conclusion</li>
 <li>Reflections</li>
