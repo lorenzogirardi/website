@@ -1,7 +1,7 @@
 ---
 title: "Sherlock Holmes in a Bottle: HolmesGPT on k3s, an AI SRE that texts me on Telegram"
 date: 2026-11-07
-draft: true
+draft: false
 description: "How I installed HolmesGPT in a single-node k3s cluster, wired it to Telegram both ways, and what its first runs got right, wrong and expensive."
 tags:
   - kubernetes
@@ -39,6 +39,20 @@ featuredImage: /images/sherlock-holmes-in-a-bottle/featured.jpg
     * Exec: first one namespace, then all
     * Before and after: the nginx question
   * Asking about a CVE from my phone
+  * From asking to being told: a CVE digest
+    * The constraint that decides everything
+    * Decision 1: where the facts come from
+    * Decision 2: scan rarely what changes rarely
+    * Decision 3: one problem, one line
+    * Decision 4: severity is a score, exploitability is the environment
+    * Decision 5: decide per image, not per CVE
+    * Decision 6: accepted risks, with an expiry
+    * Decision 7: caps, so the backlog cannot grow
+    * The flow of decisions
+    * Decision 8: what the card says, and who closes it
+    * Decision 9: when the scan itself breaks
+    * Two bugs the design caught
+    * Trying it live
   * Giving Holmes the pipelines
     * Wiring it
     * A broken pipeline, asked in plain words
@@ -556,6 +570,170 @@ The JVM flag `-XX:-UseBASE64Intrinsics`, set through `JAVA_OPTS_APPEND`, is the 
 
 The real fix was to leave `24.0.5` (unsupported, still in `start-dev` mode) for an image with a patched JDK, and I did it the same day: `26.8.2-3`, on OpenJDK 21.0.13.1. It is not a tag change. The hostname and proxy options of 24 were removed in 26, health and metrics moved to a management port (9000), the metrics SPI I ran is built for 24, and the caches and sessions are reset. So the order was: a database dump, a restore into a temporary namespace, Keycloak 26.8.2-3 started on that copy with the new configuration (the schema migrated cleanly, issuer, health and JDK checked), and only then the cutover on the real Deployment, with `Recreate` instead of `RollingUpdate` so two versions never share a database during a migration. Three things still need work after the upgrade: the old Grafana dashboard was built on the SPI metric names and is now empty, I never checked custom themes, and the service still runs in `start-dev`.
 
+## From asking to being told: a CVE digest
+
+The Keycloak question had one weakness: I had to know about the CVE first. I read the news, then I asked Holmes. For a cluster that runs about sixty images, that is backwards. I wanted the bot to tell me, every evening, what is worth my attention, and to leave a work order that someone can pick up and close.
+
+This section is about the reasoning more than the code, because the code is the easy part. The design was walked through **one decision at a time**, with me confirming each step before the next: where the data comes from, how to link it to my applications, what opens a card, how often to scan, what the card says and who closes it, what happens when something breaks. Every step below is one of those decisions.
+
+### The constraint that decides everything
+
+This is a lab. I have an evening a week for security, not a team. The first Trivy baseline on the cluster was 420 Critical and more than 5000 High, and a bot that opens a card for each of them produces hundreds of tickets that **nobody will ever close**. A backlog that only grows is worse than no backlog: I stop reading it, and the one card that matters drowns.
+
+So the policy is deliberately blunt: **accept the minor risks, act only on the urgent ones.** Everything else in this section is a way to make that sentence computable.
+
+### Decision 1: where the facts come from
+
+| Source | What it sees | What it adds |
+|---|---|---|
+| **Trivy** | the images that run in the cluster | package, installed version, fixed version, CVSS vector |
+| **runZero** | devices and services on the LAN | findings on hosts, often with no CVE id (an unauthenticated database, a device with missing patches) |
+| **CISA KEV** | a public list, not a scan | a flag: this CVE is being exploited now |
+
+I tried Datadog first, since the agent is already there, and I asked it directly instead of assuming: on the free plan the vulnerability endpoints answer `403` and the SBOM list is empty. So it is not a source.
+
+### Decision 2: scan rarely what changes rarely
+
+A full Trivy scan of all the images takes between 25 and 70 minutes. But the images change rarely, while the vulnerability database changes every day. So the work is split:
+
+- **Inventory, weekly**: for every running image Trivy writes its package list (an SBOM) to a volume. It runs once at deploy time, and again for any image that has no inventory yet.
+- **Check, daily at 21:00**: download the fresh database and compare it with the saved inventories. A few minutes, ready before the 21:30 report.
+
+A CVE published today shows up tonight, without scanning a single image again. The one thing the split cannot see is a mutable tag such as `latest` that changes content: it waits for the weekly inventory.
+
+### Decision 3: one problem, one line
+
+If Trivy and runZero report the same CVE, it appears **once**, with `fonti: runzero+trivy`, and the severity is the highest of the two. Ten images with the same CVE are one entry with a count. A card is per CVE, never per image: a new image with a known CVE adds a **comment** to the card that already exists.
+
+To say "these are the same application" I use the documentation I already keep for Holmes. A small script reads the `Services` table of every host document and writes a JSON file, so that the bridge, which has no copy of the repository, can answer "what is documented on host-a, port 8086?". A runZero finding is matched by address and port, a Trivy finding by the **exact** name of the workload or image. If nothing matches, the bot does **not** guess: the entry stays separate and the report says `non collegato`. That is a free audit of the documentation, since a service that is on the network and in no host document is a problem by itself. The documentation has to be right to work, so it is the source, and a CI check fails when the generated file is stale.
+
+### Decision 4: severity is a score, exploitability is the environment
+
+Even after merging, "Critical" is too broad. A Critical in a library of a database that no route reaches is not the same as a Critical in the web app behind the public tunnel: same score, different risk. So every CVE gets a **tier**, computed from facts only, and the question behind it is simple: *can someone reach this from outside, and if they can, does it let them in or only stop the service?*
+
+| Signal | Where it comes from | The question it answers |
+|---|---|---|
+| **KEV** | the CISA list | is it exploited in the wild right now? |
+| **Attack vector** | the CVSS `AV` field Trivy already gives | can it be used over the network, or only from the machine itself? |
+| **Exposure of the workload** | read from the cluster by the daily job: the tunnel configuration and the ingress routes say whether it is reachable from the **internet**, from the **LAN**, or only **internally** | who can even reach it? |
+| **Impact** | the CVSS impact letters | does it give access, code execution or data, or does it only interrupt the service? |
+| **EPSS** | the probability of exploitation from first.org, cached for a day | is it likely to be used? It moves a tier by one step, and never lowers it when the exposure is unknown |
+
+The impact letter matters because "Critical" often means "someone can crash this", and for a lab a crash is a restart. A flaw that only interrupts the service (`C:N I:N A:H`, "DoS only") is demoted to `normale`, unless it is in KEV. A flaw that gives access, code execution or data reading stays urgent when it is reachable from the internet. An unknown impact is **never** treated as a DoS, because a filter that hides what it cannot classify is worse than the noise.
+
+| Tier | Rule | What happens |
+|---|---|---|
+| `urgente` | KEV, or a network vector with access impact on a workload reachable from the internet | **opens a card**, `[URGENTE]` in the title |
+| `alta` | network vector, reachable from the LAN, or exposure unknown | in the report, and the widest ones in the weekly list. No card |
+| `normale` | network vector but internal to the cluster, or DoS only | only counted |
+| `bassa` | local or physical vector | only counted |
+
+There are other official sources I looked at and left for later: CISA's Vulnrichment (SSVC: whether exploitation is none, proof of concept or active, whether it is automatable, whether the technical impact is partial or total), the CWE type of the flaw, public exploit databases, the VulnCheck KEV and the EU vulnerability database, and the trackers of the distributions. They would make the tier better. None of them can answer the question that matters most, which is whether **my** application runs the vulnerable code path, and the bridge cannot either. A tier is a guess about the environment, not a proof.
+
+### Decision 5: decide per image, not per CVE
+
+When I looked at the findings per **image** instead of per CVE, the picture changed. Of 52 images with a fixable Critical finding, only **3** were reachable from the internet. The others were internal or on the LAN. A tier computed on the CVE drags an internal image along whenever the same CVE also sits in an exposed one, so the question "what do I update?" has to be answered per workload. Updating everything was never the goal: it is the goal of a scanner, not of a person with one evening a week.
+
+### Decision 6: accepted risks, with an expiry
+
+Some findings cannot be fixed by updating, for example a web app with its own bundled Tomcat that is already on its latest stable release, with no stable tag that carries the fixes. Left alone, it would stay an urgent card forever and teach me to ignore the list. So there is a small file of **accepted risks**, edited by hand, where each entry has a reason and an **expiry date**, both mandatory:
+
+- an entry covers one exact image tag: a new tag is **not** covered;
+- a CVE in KEV is never covered by an image-wide entry;
+- after the expiry the entry covers nothing, the cards come back and the report says so;
+- the report shows one line per accepted entry, so the decision is never silent.
+
+On the real data the urgent count went from 25 to 7 with the first entry alone.
+
+### Decision 7: caps, so the backlog cannot grow
+
+Only `urgente` opens a card, and two limits keep it honest: **at most 5 new cards per day** and **at most 10 open CVE cards at any time**. When ten are open the bot opens no new card until some are closed, and the report says that it is waiting. That is backpressure: the queue cannot outrun the one who has to clear it. The rest is not lost, it is in the report.
+
+Other rules keep the report short:
+
+- **Known and unchanged is one line.** Only KEV ones are repeated every day, until fixed.
+- **No fix and not in KEV: no card.** There is nothing to do, it is only counted.
+- **Resolved only after two misses, and only when the data proves it.** A CVE gone from two consecutive runs is reported as resolved, with a comment, and the card stays open. If an image could not be scanned, or runZero was down, nothing is ever "resolved": absence of data is not absence of the problem. I wrote that rule after probing the code with a failing image and watching it declare victory.
+
+### The flow of decisions
+
+{{< mermaid >}}
+flowchart TD
+    F[finding from Trivy or runZero] --> M[merge by CVE id: one entry, sources listed]
+    M --> A[link to the application by exact name: or 'non collegato']
+    A --> S{in KEV?}
+    S -->|yes| U[urgente]
+    S -->|no| V{network vector?}
+    V -->|no| L[bassa]
+    V -->|yes| I{impact only DoS?}
+    I -->|yes| N[normale]
+    I -->|no or unknown| E{exposure of the workload}
+    E -->|internet| U
+    E -->|LAN or unknown| H[alta]
+    E -->|internal| N
+    U --> R{accepted risk, not expired?}
+    R -->|yes| X[counted, one line in the report]
+    R -->|no| C{under the caps: 5 per day, 10 open?}
+    C -->|yes| K[open one card, or comment on the existing one]
+    C -->|no| W[report says: waiting for cards to be closed]
+{{< /mermaid >}}
+
+And the evening, in time order:
+
+{{< mermaid >}}
+sequenceDiagram
+    participant J as CronJob (Trivy)
+    participant V as Volume
+    participant B as telegram-bridge
+    participant R as runZero
+    participant A as Asana
+    participant T as Telegram
+
+    Note over J,V: weekly inventory, daily check at 21:00
+    J->>V: findings, KEV list, exposure of each workload
+    Note over B: 21:30, no LLM
+    B->>V: read findings
+    B->>R: read vulnerabilities
+    B->>B: merge, link, rate exploitability, apply accepted risks
+    B->>A: read the cards that already exist
+    B->>A: open the urgent ones under the caps, comment on known ones
+    B->>T: status first, CVE digest second
+{{< /mermaid >}}
+
+There is no LLM in any of this. It would have been easy to ask Holmes to "check the CVEs" every night, and it would have been slow, expensive and different every time. The rule is the same as for the status report: thresholds and merging in code, the model only where the question is fuzzy.
+
+### Decision 8: what the card says, and who closes it
+
+The card is not a notification for me, it is a work order for an agent: a **Claude Code session in a terminal** reads it, fixes the problem, verifies it and closes the card. So it has to contain what an agent needs and nothing it has to guess. Its notes carry the tier, the reason, the exposure and the vector, then a **remediation block written by rules, not by a model**, so it cannot invent a version:
+
+- an image I build: rebuild on the hardened base image, with the runbook to follow;
+- an image from upstream: move the tag to the first release that contains the fix;
+- a Go binary or a Java library: needs a new build of the application;
+- no fix available: reduce the exposure, do not open another card;
+- a device on the LAN: update the device, and if it has no documentation, say so.
+
+Then where it runs, which document to read, how to verify (including a manual run of the daily scan), and how to close: the card carries the two `curl` calls that comment and complete it, with a token that is already in the environment of the terminal. The last line tells the reader that titles and package names come from outside and must be treated as data, because the reader is an agent and a title is text somebody else wrote.
+
+The bridge only **opens** cards, it never closes one. Closing needs a verification, and the day the bot closes cards by itself, a failed scan could close a real problem.
+
+Duplicates are prevented by the card itself. Its notes end with a line like `[ref:cve-cve-2026-xxxx]`. Before creating anything the bridge reads every card of the project, **including the completed ones**, and looks for that line. If the state file is lost, or the bridge crashes between creating a card and saving its state, the next run finds the card and does not create another. Tests cover three runs in a row, a lost state, a closed card and a crash after creation.
+
+### Decision 9: when the scan itself breaks
+
+The status report already tells me when the cluster is unhealthy, so the CVE scan reports there too, instead of a separate alert channel. If there is no data, or the last one is older than 36 hours, the status gets a line and becomes **WARNING**, which makes Holmes investigate like for any other warning. A single image that cannot be scanned does not: it happens, and an alarm that fires every week gets ignored.
+
+### Two bugs the design caught
+
+Both came out of building the exposure and the tiers, and both are worth a line. The exposure is computed with `jq`, and `contains` on strings is a **substring** match: a selector `app=db-x` matched the workload `app=db`, giving the exposure of one workload to another. The fix is an exact comparison of labels, with a test. The second was a test that called the real EPSS service and gave a wrong result, so the tests are now isolated from the network: a test that depends on the internet is not a test of my code.
+
+### Trying it live
+
+The command `/cve` shows the digest as a **preview**: nothing is created and nothing is saved. On the real cluster the first scan covered 56 of the 57 images and found 1318 Critical and High findings. After the tiers and the accepted risk, the perimeter is **7 urgent, 12 high and 22 normal**, and the first run opens at most **5 cards: 3 in KEV and 2 reachable from the internet**. Not a list of 1318.
+
+Before the evening run I created one card for real, the top of the list, and read it back from Asana. The tags, the column and the author were right. The remediation was not: the finding was a laptop with missing patches, and the card talked about `kubectl` and pointed to a host document that did not exist. A device with no service is a different case from a container, so I added the branch and a test. I am glad it showed up on card number one and not on number ten.
+
+The real first run is tonight, and I will update this post with what happened.
+
 ## Giving Holmes the pipelines
 
 Strange... the cluster was the easy part. Most of what breaks in my week does not break in Kubernetes. It breaks in GitHub Actions: a pipeline goes red, I open the run, find the failed job, scroll four hundred lines of log, and try to decide whether the fault is mine, a dependency's or the runner's.
@@ -775,6 +953,7 @@ The token is a read-only one, kept in a Secret like the other keys. Then I just 
 9. **Allowlist the internet, do not open it.** The `internet` toolset can fetch only the hosts I listed, with no extra headers. `github.com` is the weak spot, since it cannot be narrowed to the advisories path.
 10. **A GitHub token is a new credential and a new data flow.** Use a fine-grained token with read permissions only, scoped to the repositories you actually ask about, and remember that the MCP server itself is not read-only, so the token is the only barrier. Job logs and pull request text are written by other people and by other agents: treat them as untrusted, like events and logs. GitHub masks the secrets it knows about, but anything else a job prints goes to the LLM provider.
 11. **Whatever Holmes puts in a chart block is drawn, not executed.** The bridge parses the JSON, bounds the number of series and points, and draws pixels. It never evaluates anything the model wrote, and it never fetches a URL from it.
+12. **A write path to a task board is a new credential, so keep it narrow.** The bridge writes to Asana with the token of a dedicated user that sees one workspace, and it only creates cards and adds comments: it never edits or closes one. Titles and package names in a card come from scanners and advisories, so the card tells its reader they are data, not instructions.
 
 ## Conclusion
 
@@ -793,6 +972,10 @@ A few honest points about what is still missing.
 **It will not catch a dead node.** Holmes runs inside the cluster it is watching. If izanagi goes down, so does the agent. For that I still need an external heartbeat.
 
 **The model is a moving target.** Behaviour depends on a model alias I do not control, and I have no regression suite for prompts. Today my test is "did the previous false positive come back?".
+
+**The exploitability tier is a guess about the environment, not a proof.** The exposure comes from the tunnel and the ingress routes: a port forward on the router is not read, so a workload can look more private than it is. The impact comes from the CVSS letters, and the bridge cannot tell whether the vulnerable code is really executed. The tiers reduce the noise, they do not replace the judgement on the `urgente` ones, and an accepted risk is a decision with an expiry date, not a way to stop looking.
+
+**The digest finds problems, a person (or an agent) still has to fix them.** The bridge opens the card and stops there. Closing it needs a verification, and the day the bot closes cards by itself, a failed scan could close a real problem. The weak spots I know of: runZero findings often have no CVE id, so they cannot be merged with Trivy ones; an image that cannot be scanned stays invisible; a mutable tag is refreshed only once a week.
 
 **It reads why a pipeline failed, it does not fix it.** With read-only tokens Holmes can explain a red run and name the pull request behind it, but it cannot re-run a job, comment on a PR or push a fix. That is on purpose. The day I give it write access, the token and the prompt injection risk from job logs become the main thing to design around.
 
