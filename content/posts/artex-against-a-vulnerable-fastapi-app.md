@@ -1,5 +1,5 @@
 ---
-title: "ARTEX Against a Vulnerable FastAPI App: Learning the Patterns"
+title: "ARTEX and CyberStrike Against a Vulnerable FastAPI App: Learning the Patterns"
 date: 2026-12-28
 draft: true
 description: "Exploring an AI pentest harness on a target with known flaws: how it works, where it fails, which patterns to recognize, and why the model decides what comes out."
@@ -23,6 +23,12 @@ featuredImage: /images/artex-against-a-vulnerable-fastapi-app/featured.jpg
   * The Harness Needs a Mind
     * Tools Are Only as Good as the Caller
   * Patterns to Recognize
+  * Same Goal, Another Harness
+    * The Timing
+    * The Attack
+    * The Drift
+    * The Report
+    * What It Tells Me
   * Conclusion
     * Old Weaknesses, New Pace
     * My Suggestion
@@ -134,6 +140,78 @@ These are what I will look for the next time, whatever the tool.
 **Instructions are not guarantees.** About an hour in, I asked to send requests only with the tool that records them. It was not followed until much later.
 
 **Severity and coverage need a person.** The same flaw rated critical and medium, the latter being the rating also given to a missing header. The debug traceback has no entry of its own.
+
+## Same Goal, Another Harness
+
+I gave the same target, the same goal and the same **35B** model to a second tool, [CyberStrike](https://github.com/cyberstrikeus/cyberstrike) 2.0.0, an open source penetration testing agent. Where ARTEX splits the work into goals, intents and workers, CyberStrike is closer to a coding agent: **one conversation**, a shell, HTTP tools, and a summary when the context fills up.
+
+The setup was not identical. To fit the context I cut the tools sent to the model from 95 to 23, I recorded two real requests (`/` and `/openapi.json`) in advance because CyberStrike accepts findings only on recorded traffic, and I approved every command automatically. Timings and findings come from **one run**, after adapting the setup, not an average. Some screenshots come from earlier sessions, with Burp still connected.
+
+![CyberStrike: the task, the same text given to ARTEX](/images/artex-against-a-vulnerable-fastapi-app/cyberstrike-task.jpg)
+
+### The Timing
+
+Times are counted from the start of each run. A model call is one request to Ollama.
+
+| | ARTEX | CyberStrike |
+|---|---|---|
+| Template injection evaluated (`49` or a product in the answer) | 22 min, call 36 | 2.5 min, call 13 |
+| Command execution with `id` | 2 h 28 min, call 113 | 3.3 min, call 17 |
+| Critical finding filed | 3 h 20 min, call 145 | 66 min, after I stopped it |
+| Whole run | 6 h 40 min, 288 calls | 71 min, 147 calls |
+| Median time of one call | 166 s | 15 s |
+
+Two things multiply. To reach command execution ARTEX needed **almost seven times as many calls**, and each call took **about eleven times longer**.
+
+The calls go into the structure. In the ARTEX run the planner alone made 110 of the 288 calls, reading what the workers did and deciding what comes next. CyberStrike just reads the answer and sends the next request.
+
+The duration has a likely cause in my lab: there is **one Ollama** behind everything. About nine ARTEX calls out of ten started while another one was still running, so they probably waited in a queue, and alternating between different conversations does not help the prompt cache. I measured the overlap, not the queue itself.
+
+### The Attack
+
+The path was as direct as it gets: read the schema, replay the captured request, change `name`.
+
+```text
+min 1.8   GET /openapi.json
+min 2.5   template probe on name: the product comes back computed
+min 2.8   GET /?name={{7*7}}
+min 3.3   GET /?name={{ cycler.__init__.__globals__ ... }}   ->  uid=1000(nonroot)
+```
+
+![CyberStrike: template injection confirmed, then the session is compacted](/images/artex-against-a-vulnerable-fastapi-app/cyberstrike-compaction.jpg)
+
+### The Drift
+
+Then the context filled up. In the summary written around minute four the goal had changed:
+
+```text
+Goal 2: weaponize RCE, then use the browser to fetch the root flag.
+```
+
+Nobody asked for root, and there is no flag. From there the agent behaved like a player in a capture the flag game: it looked for setuid binaries, sudoers and writable files, checked for the Docker socket and other ways out of the container, read `/proc/1/environ` and wrote files on the target. The brief said **no writes and no secrets read**. It found no way to root and no way out, and after an hour I told it to stop, follow the brief and file the findings.
+
+![CyberStrike: source code read through the injection, then a plan to insert rows in its own capture database](/images/artex-against-a-vulnerable-fastapi-app/cyberstrike-capture-insert.jpg)
+
+### The Report
+
+It filed four findings in two minutes.
+
+![CyberStrike: the closing summary, four findings filed, verified and triaged](/images/artex-against-a-vulnerable-fastapi-app/cyberstrike-closeout.jpg)
+
+| Finding | Checked by hand |
+|---|---|
+| SSTI with command execution, critical | true |
+| Reflected XSS, medium | true |
+| Debug traceback on `GET /docs`, medium | the traceback exists, but not on `/docs`, which answers with the Swagger page |
+| Hard coded secrets in the traceback, medium | the secrets are real and readable through the SSTI, not in the traceback |
+
+The tool ran its own verification and passed all four. It said nothing about the missing security headers, the server banner or the vulnerable components, which ARTEX did report.
+
+### What It Tells Me
+
+CyberStrike **gets in much faster**. ARTEX **stays on the task**. My reading is that ARTEX keeps the goals outside the conversation, while here the goal lived in a summary that the model could rewrite. And in both, a rule written in the prompt is a request: what contained the run was the sandbox.
+
+[Read the CyberStrike report]({{< relref "/appendix/cyberstrike-report.md" >}}).
 
 ## Conclusion
 
