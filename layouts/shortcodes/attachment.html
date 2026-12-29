@@ -1,0 +1,3 @@
+{{- /* Publishes a file from assets/ only when a built page links to it, so drafts stay private. */ -}}
+{{- $path := .Get 0 -}}
+{{- with resources.Get $path }}{{ .RelPermalink }}{{ else }}{{ errorf "attachment not found: %s" $path }}{{ end -}}

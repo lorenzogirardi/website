@@ -211,7 +211,7 @@ The tool ran its own verification and passed all four. It said nothing about the
 
 CyberStrike **gets in much faster**. ARTEX **stays on the task**. My reading is that ARTEX keeps the goals outside the conversation, while here the goal lived in a summary that the model could rewrite. And in both, a rule written in the prompt is a request: what contained the run was the sandbox.
 
-[Read the CyberStrike report]({{< relref "/appendix/cyberstrike-report.md" >}}).
+[Read the CyberStrike report]({{< attachment "files/cyberstrike-report.md" >}}).
 
 ## Conclusion
 
@@ -268,10 +268,10 @@ The report of the second round, **as ARTEX generated it**, apart from the correc
 
 After checking by hand I **corrected** three statements: what `/openapi.json` does with `name` (it ignores it), the answer to `?name={{7*7}}` (it is `Hello, 49!`) and the `uvicorn` option that removes the banner (`--no-server-header`).
 
-[Read the full report]({{< relref "/appendix/artex-report.md" >}}).
+[Read the full report]({{< attachment "files/artex-report.md" >}}).
 
 ### CyberStrike
 
 The report of the run described above, **as CyberStrike generated it**, without corrections. Two of its four findings cite the wrong evidence: the traceback is not on `/docs`, and the secrets are not in it.
 
-[Read the full report]({{< relref "/appendix/cyberstrike-report.md" >}}).
+[Read the full report]({{< attachment "files/cyberstrike-report.md" >}}).
