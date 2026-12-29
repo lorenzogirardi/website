@@ -32,7 +32,7 @@ featuredImage: /images/artex-against-a-vulnerable-fastapi-app/featured.jpg
   * Conclusion
     * Old Weaknesses, New Pace
     * My Suggestion
-  * Appendix: the Full Report
+  * Appendix: the Full Reports
 
 
 
@@ -260,10 +260,18 @@ A local model, with no hint about the flaw, reached command execution on a vulne
 
 **In production, watch your WAF: you are as vulnerable as the loosest rule you leave in it.**
 
-## Appendix: the Full Report
+## Appendix: the Full Reports
+
+### ARTEX
 
 The report of the second round, **as ARTEX generated it**, apart from the corrections listed here and the masked container IP address. Read it with care: it repeats one flaw in two entries, it says evidence is bound where it is not, and some detailed sections are truncated by the tool itself.
 
 After checking by hand I **corrected** three statements: what `/openapi.json` does with `name` (it ignores it), the answer to `?name={{7*7}}` (it is `Hello, 49!`) and the `uvicorn` option that removes the banner (`--no-server-header`).
 
 [Read the full report]({{< relref "/appendix/artex-report.md" >}}).
+
+### CyberStrike
+
+The report of the run described above, **as CyberStrike generated it**, without corrections. Two of its four findings cite the wrong evidence: the traceback is not on `/docs`, and the secrets are not in it.
+
+[Read the full report]({{< relref "/appendix/cyberstrike-report.md" >}}).
