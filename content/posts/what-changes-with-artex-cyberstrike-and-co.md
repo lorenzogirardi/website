@@ -4,14 +4,14 @@ date: 2027-01-02
 draft: false
 description: "What changes in security with AI pentest agents like ARTEX and CyberStrike: how they behave, which patterns they leave and how a countermeasure reacts."
 tags:
+  - artex
+  - cyberstrike
+  - pentest
+  - cybersecurity
   - security
   - ai
-  - llm
-  - fastapi
   - owasp
   - red team
-  - homelab
-  - python
 featuredImage: /images/what-changes-with-artex-cyberstrike-and-co/featured.jpg
 ---
 ### Table of Contents
