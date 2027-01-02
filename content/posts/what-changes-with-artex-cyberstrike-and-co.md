@@ -1,7 +1,7 @@
 ---
 title: "What Changes with ARTEX, CyberStrike & Co."
-date: 2026-12-28
-draft: true
+date: 2027-01-02
+draft: false
 description: "What changes in security with AI pentest agents like ARTEX and CyberStrike: how they behave, which patterns they leave and how a countermeasure reacts."
 tags:
   - security
@@ -50,7 +50,7 @@ The attacks are the ones we already know. The question is what happens when runn
 
 ## Introduction
 
-To answer, I spent time with two of these tools. **ARTEX** is a self-hosted platform where an LLM plans a penetration test and workers run real tools in a sandbox. **CyberStrike** is an open source agent, closer to a coding agent. In a [previous test](/posts/red-team-of-a-fastapi-app-with-artex/) I pointed ARTEX at an application of mine, where nobody knew the full list of problems. That made the behaviour hard to read.
+To answer, I spent time with two of these tools. **ARTEX** is a self-hosted platform where an LLM plans a penetration test and workers run real tools in a sandbox. **CyberStrike** is an open source agent, closer to a coding agent. In a previous test I pointed ARTEX at an application of mine, where nobody knew the full list of problems. That made the behaviour hard to read.
 
 This time the journey has three steps:
 
