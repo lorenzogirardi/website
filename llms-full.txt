@@ -8,7 +8,7 @@
 
 URL: https://www.k8s.it/posts/what-changes-with-artex-cyberstrike-and-co/
 Date: 2027-01-02
-Tags: artex, cyberstrike, pentest, cybersecurity, security, ai, owasp, red team
+Tags: artex, cyberstrike, pentest, cybersecurity, security, ai, owasp, red team, patterns, waf, cyberattacks
 Description: What changes in security with AI pentest agents like ARTEX and CyberStrike: how they behave, which patterns they leave and how a countermeasure reacts.
 --------------------------------------------------------------------------------
 

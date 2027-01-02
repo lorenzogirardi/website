@@ -1,0 +1,41 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Patterns - Tag - Lorenzo's Blog</title><link>https://www.k8s.it/tags/patterns/</link><description>Patterns - Tag - Lorenzo's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><lastBuildDate>Sat, 02 Jan 2027 00:00:00 +0000</lastBuildDate><atom:link href="https://www.k8s.it/tags/patterns/" rel="self" type="application/rss+xml"/><item><title>What Changes with ARTEX, CyberStrike &amp; Co.</title><link>https://www.k8s.it/posts/what-changes-with-artex-cyberstrike-and-co/</link><pubDate>Sat, 02 Jan 2027 00:00:00 +0000</pubDate><author>Lorenzo Girardi</author><guid>https://www.k8s.it/posts/what-changes-with-artex-cyberstrike-and-co/</guid><description><![CDATA[<div class="featured-image">
+                <img src="/images/what-changes-with-artex-cyberstrike-and-co/featured.jpg" referrerpolicy="no-referrer">
+            </div><h3 id="table-of-contents">Table of Contents</h3>
+<ul>
+<li>Introduction</li>
+<li>A Deliberately Vulnerable Target</li>
+<li>The Brief</li>
+<li>How ARTEX Works</li>
+<li>The Harness Needs a Mind
+<ul>
+<li>Tools Are Only as Good as the Caller</li>
+</ul>
+</li>
+<li>Mistakes That Come Back</li>
+<li>Same Goal, Another Harness
+<ul>
+<li>The Timing</li>
+<li>The Attack</li>
+<li>The Drift</li>
+<li>The Report</li>
+<li>What It Tells Me</li>
+</ul>
+</li>
+<li>Never One Shot
+<ul>
+<li>A User and a Tool in the Logs</li>
+</ul>
+</li>
+<li>Testing a Countermeasure
+<ul>
+<li>The Idea</li>
+<li>The Test</li>
+<li>Watching Only</li>
+<li>Blocking</li>
+<li>How the Agent Reacted to the Block</li>
+</ul>
+</li>
+<li>Conclusion: Does Anything Change?</li>
+<li>Appendix: the Full Reports</li>
+</ul>
+<p><strong>What changes in the security landscape with these tools?</strong></p>]]></description></item></channel></rss>
