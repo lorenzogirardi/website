@@ -12,6 +12,9 @@ tags:
   - ai
   - owasp
   - red team
+  - patterns
+  - waf
+  - cyberattacks
 featuredImage: /images/what-changes-with-artex-cyberstrike-and-co/featured.jpg
 ---
 ### Table of Contents
