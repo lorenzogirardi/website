@@ -6,6 +6,7 @@ This file follows the llms.txt convention (https://llmstxt.org). Each post is al
 
 ## Posts
 
+- [What Changes with ARTEX, CyberStrike & Co.](https://www.k8s.it/posts/what-changes-with-artex-cyberstrike-and-co/): What changes in security with AI pentest agents like ARTEX and CyberStrike: how they behave, which patterns they leave and how a countermeasure reacts.
 - [Sherlock Holmes in a Bottle: HolmesGPT on k3s, an AI SRE that texts me on Telegram](https://www.k8s.it/posts/sherlock-holmes-in-a-bottle/): How I installed HolmesGPT in a single-node k3s cluster, wired it to Telegram both ways, and let it check the cluster and the rest of the house for me.
 - [Replacing LiteLLM and Langfuse with a Single Bifrost Pod](https://www.k8s.it/posts/replacing-litellm-and-langfuse-with-bifrost/): Replacing LiteLLM, PostgreSQL, Redis and Langfuse with one Bifrost LLM gateway pod on k3s, and what broke: a hung llama-server, a silent model, my own outage.
 - [Orange Pi 6 Plus: 45 TOPS I never got, a 56 euro board that runs a 35B model](https://www.k8s.it/posts/orange-pi-6-plus-45-tops-armbian-llama-cpp/): Orange Pi 6 Plus (CIX P1) LLM benchmarks: why the 45 TOPS NPU is unusable, Armbian install, llama.cpp and ik_llama.cpp on CPU, Qwen 35B MoE at 12 tok/s.
